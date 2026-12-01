@@ -13,6 +13,7 @@ import { CategoriesPage } from '@/features/settings/CategoriesPage';
 import { ScopesPage } from '@/features/settings/ScopesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TemplatesPage } from '@/features/templates/TemplatesPage';
+import { TemplateEditPage } from '@/features/templates/TemplateEditPage';
 
 export function App() {
   return (
@@ -33,6 +34,8 @@ export function App() {
               <Route path="ambitos" element={<ScopesPage />} />
               <Route path="configuracion" element={<SettingsPage />} />
               <Route path="plantillas" element={<TemplatesPage />} />
+              <Route path="plantillas/nueva" element={<TemplateEditPage />} />
+              <Route path="plantillas/:id" element={<TemplateEditPage />} />
               <Route path="*" element={<HomePage />} />
             </Route>
           </Routes>

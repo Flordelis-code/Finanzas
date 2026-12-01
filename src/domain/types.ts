@@ -152,6 +152,8 @@ export interface RecurringRule extends BaseRow {
   end_date: ISODate | null;
   /** Última ocurrencia ya registrada (o descartada). */
   last_generated_date: ISODate | null;
+  /** Ocurrencias que el usuario decidió omitir (modo confirmar). */
+  skipped_dates: ISODate[];
   active: boolean;
 }
 

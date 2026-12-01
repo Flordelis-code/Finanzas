@@ -19,6 +19,8 @@ import { Card } from '@/ui/Page';
 import { ScopeSelector } from '@/ui/ScopeSelector';
 import { SyncBadge } from '@/ui/SyncBadge';
 import { TxRow } from '../transactions/TxRow';
+import { PendingRecurring } from './PendingRecurring';
+import { TemplateChips } from './TemplateChips';
 
 /**
  * Inicio. Saldos y resumen del mes en vivo. Chips de plantillas, alertas y toggle ARS/USD
@@ -110,6 +112,10 @@ export function HomePage() {
           </p>
         )}
       </Card>
+
+      <TemplateChips />
+
+      <PendingRecurring />
 
       <Card>
         <h2 className="mb-2 text-sm text-muted">{monthLabel(ym)}</h2>

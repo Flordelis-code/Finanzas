@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { saveTemplate, templateFromTx } from '@/data/templates';
 import { useAppState, type QuickAddRequest } from '@/app/state';
 import { db } from '@/data/db';
 import { useAccounts, useCategories, useScopes, useSettings } from '@/data/hooks';
@@ -56,6 +58,8 @@ export function QuickAddSheet() {
   const [fxOpen, setFxOpen] = useState(false);
   const [fxManual, setFxManual] = useState('');
   const quotes = useQuotes();
+  const [templateId, setTemplateId] = useState<UUID | null>(null);
+  const navigate = useNavigate();
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -85,6 +89,25 @@ export function QuickAddSheet() {
           setDestAccountId(tx.dest_account_id);
           if (tx.dest_currency) setDestCurrency(tx.dest_currency);
           if (tx.dest_amount != null) setDestAmount(centsToKeypad(tx.dest_amount));
+          return;
+        }
+      }
+      if (req.templateId) {
+        const t = await db.templates.get(req.templateId);
+        if (t) {
+          setTemplateId(t.id);
+          if (t.type !== 'adjustment') setType(t.type);
+          if (t.amount) setAmount(centsToKeypad(t.amount));
+          const acc = accounts.find((a) => a.id === t.account_id);
+          if (acc) setAccountId(acc.id);
+          setCurrency(t.currency);
+          setCategoryId(t.category_id);
+          setNote(t.note);
+          if (t.dest_account_id) {
+            setDestAccountId(t.dest_account_id);
+            const d = accounts.find((a) => a.id === t.dest_account_id);
+            setDestCurrency(d && d.type !== 'credit_card' ? d.currency : t.currency);
+          }
           return;
         }
       }
@@ -214,6 +237,7 @@ export function QuickAddSheet() {
         scope_id: scopeId,
         note: note.trim(),
         tags: extractTags(note),
+        ...(templateId && !editing ? { template_id: templateId } : {}),
       };
       haptic(20);
       if (editing) {
@@ -243,6 +267,18 @@ export function QuickAddSheet() {
     haptic(20);
     toast('Movimiento borrado', { label: 'Deshacer', onClick: () => void restoreTxs([editing.id]) });
     closeQuickAdd();
+  }
+
+  async function onMakeTemplate() {
+    if (!editing) return;
+    const cat = categories.find((c) => c.id === editing.category_id);
+    const name = window.prompt('Nombre de la plantilla', editing.note || cat?.name || 'Plantilla')?.trim();
+    if (!name) return;
+    const t = templateFromTx(editing, name, cat?.icon ?? '⚡');
+    await saveTemplate(t);
+    toast('Plantilla creada: revisala y fijala si querés');
+    closeQuickAdd();
+    navigate(`/plantillas/${t.id}`);
   }
 
   async function onDuplicate() {
@@ -292,6 +328,9 @@ export function QuickAddSheet() {
           </div>
           {editing && (
             <>
+              <button type="button" aria-label="Crear plantilla" onClick={() => void onMakeTemplate()} className="h-11 w-11 shrink-0 rounded-full text-lg active:bg-surface-2">
+                ⚡
+              </button>
               <button type="button" aria-label="Duplicar" onClick={onDuplicate} className="h-11 w-11 shrink-0 rounded-full text-lg active:bg-surface-2">
                 ⧉
               </button>
