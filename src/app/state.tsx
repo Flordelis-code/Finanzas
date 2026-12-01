@@ -4,9 +4,15 @@ import type { Theme, TxType, UUID } from '@/domain/types';
 /** Filtro de ámbito global: un ámbito concreto o 'all' (Todo). */
 export type ScopeFilter = UUID | 'all';
 
-interface QuickAddRequest {
+export interface QuickAddRequest {
   type: Exclude<TxType, 'adjustment'>;
+  /** Editar un movimiento existente. */
+  editId?: UUID;
+  /** Precargar desde un movimiento (duplicar). */
+  copyFrom?: UUID;
   templateId?: UUID;
+  accountId?: UUID;
+  destAccountId?: UUID;
 }
 
 interface AppState {
@@ -64,6 +70,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
+  const openQuickAdd = useCallback((req?: Partial<QuickAddRequest>) => {
+    setQuickAdd({ ...req, type: req?.type ?? 'expense' });
+  }, []);
+  const closeQuickAdd = useCallback(() => setQuickAdd(null), []);
+
   const value = useMemo<AppState>(
     () => ({
       scopeFilter,
@@ -73,10 +84,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       hideAmounts,
       toggleHideAmounts: () => setHideAmounts(!hideAmounts),
       quickAdd,
-      openQuickAdd: (req) => setQuickAdd({ type: req?.type ?? 'expense', ...(req?.templateId ? { templateId: req.templateId } : {}) }),
-      closeQuickAdd: () => setQuickAdd(null),
+      openQuickAdd,
+      closeQuickAdd,
     }),
-    [scopeFilter, setScopeFilter, theme, hideAmounts, setHideAmounts, quickAdd],
+    [scopeFilter, setScopeFilter, theme, hideAmounts, setHideAmounts, quickAdd, openQuickAdd, closeQuickAdd],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

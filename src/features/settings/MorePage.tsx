@@ -7,6 +7,7 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/cuentas', label: 'Cuentas', icon: 'wallet' },
   { to: '/categorias', label: 'Categorías', icon: 'tag' },
   { to: '/plantillas', label: 'Plantillas', icon: 'template' },
+  { to: '/ambitos', label: 'Ámbitos', icon: 'settings' },
 ];
 
 export function MorePage() {
