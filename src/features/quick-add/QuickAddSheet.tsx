@@ -5,13 +5,13 @@ import { useAccounts, useCategories, useScopes, useSettings } from '@/data/hooks
 import {
   createTx, deleteTxs, duplicateTx, getLastAccount, restoreTxs, setLastAccount, updateTx, useAllTransactions,
 } from '@/data/transactions';
-import { impliedRate } from '@/domain/fx';
+import { impliedRate, isReasonableRate } from '@/domain/fx';
 import {
-  centsToKeypad, CURRENCY_SYMBOL, formatMoney, keypadDisplay, keypadPress, keypadToCents, type KeypadKey,
+  centsToKeypad, CURRENCY_SYMBOL, formatMoney, keypadDisplay, keypadPress, keypadToCents, parseAmount, type KeypadKey,
 } from '@/domain/money';
 import { categoryFrequency, extractTags, shiftDate, suggestCategory } from '@/domain/suggest';
-import type { Account, Category, Currency, Transaction, UUID } from '@/domain/types';
-import { currentRate, refreshQuotes } from '@/fx/quotes';
+import type { Account, Category, Currency, FxRate, FxType, Transaction, UUID } from '@/domain/types';
+import { FX_LABEL, QUOTE_TYPES, refreshQuotes, useQuotes } from '@/fx/quotes';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { Icon } from '@/ui/Icon';
 import { Keypad } from '@/ui/Keypad';
@@ -51,6 +51,11 @@ export function QuickAddSheet() {
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Cotización elegida para ESTE movimiento (null = la por defecto de configuración). */
+  const [fxChoice, setFxChoice] = useState<{ type: FxType; rate: FxRate } | null>(null);
+  const [fxOpen, setFxOpen] = useState(false);
+  const [fxManual, setFxManual] = useState('');
+  const quotes = useQuotes();
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -66,7 +71,10 @@ export function QuickAddSheet() {
       if (srcId) {
         const tx = await db.transactions.get(srcId);
         if (tx) {
-          if (req.editId) setEditing(tx);
+          if (req.editId) {
+            setEditing(tx);
+            if (tx.fx_rate) setFxChoice({ type: tx.fx_type, rate: tx.fx_rate });
+          }
           if (tx.type !== 'adjustment') setType(tx.type);
           setAmount(centsToKeypad(tx.amount));
           setAccountId(tx.account_id);
@@ -120,6 +128,10 @@ export function QuickAddSheet() {
     return id && id !== categoryId ? (categories.find((c) => c.id === id) ?? null) : null;
   }, [note, allTxs, type, categoryId, categories, isTransfer]);
 
+  const defaultFxType = settings?.default_fx_type ?? 'mep';
+  const defaultQuote = quotes.find((q) => q.type === defaultFxType);
+  const fx: { type: FxType; rate: FxRate } = fxChoice ?? { type: defaultFxType, rate: defaultQuote?.sell ?? 0 };
+
   const amountCents = keypadToCents(amount);
   const destCents = crossCurrency ? keypadToCents(destAmount) : amountCents;
   const canSave =
@@ -142,6 +154,22 @@ export function QuickAddSheet() {
     setDestCurrency(currenciesOf(a).includes(currency) ? currency : a.currency);
   }
 
+  /** Cambia la moneda; si la cuenta no la admite, salta a una que sí. */
+  function toggleCurrency() {
+    const next: Currency = currency === 'ARS' ? 'USD' : 'ARS';
+    if (account && currenciesOf(account).includes(next)) {
+      setCurrency(next);
+      return;
+    }
+    const alt = accounts.find((a) => a.currency === next && a.type !== 'credit_card') ?? accounts.find((a) => currenciesOf(a).includes(next));
+    if (!alt) {
+      toast(`No tenés cuentas en ${next}`);
+      return;
+    }
+    setAccountId(alt.id);
+    setCurrency(next);
+  }
+
   function changeType(t: QType) {
     setType(t);
     if (t !== type) setCategoryId(null);
@@ -162,9 +190,8 @@ export function QuickAddSheet() {
     try {
       const cat: Category | undefined = categories.find((c) => c.id === categoryId);
       const scopeId = (isTransfer ? account.scope_id : cat?.scope_id) ?? settings?.default_scope_id ?? scopes[0]?.id ?? '';
-      const fx = await currentRate(settings?.default_fx_type ?? 'mep');
-      let fx_rate = fx.fx_rate;
-      let fx_type = fx.fx_type;
+      let fx_rate = fx.rate;
+      let fx_type = fx.type;
       if (crossCurrency) {
         const ars = currency === 'ARS' ? amountCents : destCents;
         const usd = currency === 'USD' ? amountCents : destCents;
@@ -191,7 +218,7 @@ export function QuickAddSheet() {
       haptic(20);
       if (editing) {
         // Al editar se conserva la cotización original salvo que cambie la conversión.
-        await updateTx(editing.id, { ...fields, ...(crossCurrency ? { fx_rate, fx_type } : {}) });
+        await updateTx(editing.id, { ...fields, fx_rate, fx_type });
         toast('Movimiento actualizado');
         closeQuickAdd();
         return;
@@ -285,9 +312,74 @@ export function QuickAddSheet() {
             }`}
             aria-label="Monto"
           >
-            <span className="mr-1 text-2xl text-muted">{CURRENCY_SYMBOL[currency]}</span>
             {keypadDisplay(amount)}
           </button>
+          <div className="flex items-center justify-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={toggleCurrency}
+              aria-label={`Moneda: ${currency}. Tocar para cambiar`}
+              className="min-h-9 rounded-full bg-surface-2 px-3 font-semibold"
+            >
+              {CURRENCY_SYMBOL[currency]} {currency} ⇄
+            </button>
+            {!crossCurrency && (
+              <button
+                type="button"
+                onClick={() => setFxOpen((v) => !v)}
+                className={`min-h-9 rounded-full px-3 ${fx.rate ? 'bg-surface-2 text-muted' : 'bg-amber-500/20 text-amber-400'}`}
+              >
+                {fx.rate ? `${FX_LABEL[fx.type]} ${formatMoney(fx.rate, 'ARS')}` : 'Sin cotización'} ✎
+              </button>
+            )}
+          </div>
+          {fxOpen && !crossCurrency && (
+            <div className="mt-1 space-y-1.5 rounded-xl bg-surface-2 p-2">
+              <div className="flex flex-wrap gap-1">
+                {QUOTE_TYPES.map((t) => {
+                  const q = quotes.find((x) => x.type === t);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      disabled={!q}
+                      onClick={() => {
+                        if (q) setFxChoice({ type: t, rate: q.sell });
+                        setFxOpen(false);
+                      }}
+                      className={`min-h-9 rounded-full px-2.5 text-xs disabled:opacity-40 ${
+                        fx.type === t ? 'bg-brand text-white' : 'bg-surface'
+                      }`}
+                    >
+                      {FX_LABEL[t]} {q ? formatMoney(q.sell, 'ARS', { compactDecimals: true }) : ''}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  inputMode="decimal"
+                  value={fxManual}
+                  onChange={(e) => setFxManual(e.target.value)}
+                  placeholder="Cotización a mano, ej: 1.480"
+                  className="min-h-9 flex-1 rounded-lg border border-app bg-surface px-2 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={!isReasonableRate(parseAmount(fxManual))}
+                  onClick={() => {
+                    const r = parseAmount(fxManual);
+                    if (isReasonableRate(r)) setFxChoice({ type: 'manual', rate: r });
+                    setFxOpen(false);
+                    setFxManual('');
+                  }}
+                  className="min-h-9 rounded-lg bg-brand px-3 text-sm text-white disabled:opacity-40"
+                >
+                  Usar
+                </button>
+              </div>
+            </div>
+          )}
           {crossCurrency && (
             <button
               type="button"
@@ -357,9 +449,6 @@ export function QuickAddSheet() {
             <span className="w-12 shrink-0 text-xs text-muted">{isTransfer ? 'Desde' : 'Cuenta'}</span>
             <AccountChips accounts={accounts} selected={accountId} onPick={pickAccount} />
           </div>
-          {account && currenciesOf(account).length > 1 && (
-            <CurrencyToggle value={currency} onChange={setCurrency} label="Moneda" />
-          )}
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {dateChips.map((d) => (
               <button

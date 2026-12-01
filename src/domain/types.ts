@@ -196,6 +196,8 @@ export interface FxQuote {
   /** Fecha de actualización informada por la fuente. */
   source_updated_at: ISODateTime;
   fetched_at: ISODateTime;
+  /** Cargada a mano (se reemplaza en la próxima actualización exitosa). */
+  manual?: boolean;
 }
 
 export type SyncTable =

@@ -38,7 +38,7 @@ Vite + React + TS estricto · Tailwind v4 (`@tailwindcss/vite`, tema en `src/ind
 ## Fases
 1. ✅ Base: scaffold, Tailwind, PWA, Dexie con modelo completo, layout + tab bar, seeds.
 2. ✅ Núcleo: carga rápida, movimientos, cuentas/saldos/transferencias, ajuste, ámbitos. (Cotización dolarapi ya se guarda en cada movimiento; fx_rate=0 = desconocida.)
-3. Moneda: dolarapi + caché + manual, USD, toggle ARS/USD.
+3. ✅ Moneda: dolarapi + caché + manual (Configuración y por movimiento), USD, toggle ARS/USD. Movimientos con fx_rate=0 se completan con la primera cotización disponible (`backfillMissingRates`).
 4. Plantillas y recurrentes, shortcuts del manifest.
 5. Tarjeta y cuotas, resúmenes, pagar resumen.
 6. Reportes y presupuestos.

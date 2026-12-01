@@ -11,6 +11,7 @@ import { AccountDetailPage } from '@/features/accounts/AccountDetailPage';
 import { AccountEditPage } from '@/features/accounts/AccountEditPage';
 import { CategoriesPage } from '@/features/settings/CategoriesPage';
 import { ScopesPage } from '@/features/settings/ScopesPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TemplatesPage } from '@/features/templates/TemplatesPage';
 
 export function App() {
@@ -30,6 +31,7 @@ export function App() {
               <Route path="cuentas/:id/editar" element={<AccountEditPage />} />
               <Route path="categorias" element={<CategoriesPage />} />
               <Route path="ambitos" element={<ScopesPage />} />
+              <Route path="configuracion" element={<SettingsPage />} />
               <Route path="plantillas" element={<TemplatesPage />} />
               <Route path="*" element={<HomePage />} />
             </Route>

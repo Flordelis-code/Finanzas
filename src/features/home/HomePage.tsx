@@ -2,7 +2,12 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppState } from '@/app/state';
 import { useBalances } from '@/data/balances';
-import { useAccounts, useCategories } from '@/data/hooks';
+import { useAccounts, useCategories, useSettings } from '@/data/hooks';
+import { updateSettings } from '@/data/settings';
+import { totalIn } from '@/domain/fx';
+import { formatMoney } from '@/domain/money';
+import type { Currency } from '@/domain/types';
+import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
 import { useAllTransactions } from '@/data/transactions';
 import { totalByCurrency } from '@/domain/balances';
 import { pctChange, periodResult } from '@/domain/results';
@@ -26,6 +31,9 @@ export function HomePage() {
   const categories = useCategories({ includeArchived: true });
   const txs = useAllTransactions();
   const { balances } = useBalances();
+  const settings = useSettings();
+  const display: Currency = settings?.display_currency ?? 'ARS';
+  const { type: fxType, quote } = useDefaultQuote();
 
   const total = totalByCurrency(
     balances,
@@ -42,10 +50,11 @@ export function HomePage() {
     const day = Number(today.slice(8, 10));
     const prevTo = `${addMonths(ym, -1)}-${String(Math.min(day, Number(p.to.slice(8, 10)))).padStart(2, '0')}`;
     return {
-      cur: periodResult(list, curR, 'ARS'),
-      prev: periodResult(list, { from: p.from, to: prevTo, scopeId: scopeFilter }, 'ARS'),
+      cur: periodResult(list, curR, display),
+      prev: periodResult(list, { from: p.from, to: prevTo, scopeId: scopeFilter }, display),
     };
-  }, [txs, ym, today, scopeFilter]);
+  }, [txs, ym, today, scopeFilter, display]);
+  const converted = totalIn(total, display, quote?.sell);
 
   const last5 = useMemo(() => sortTxs(filterTxs(txs ?? [], { scopeId: scopeFilter })).slice(0, 5), [txs, scopeFilter]);
   const accById = new Map(allAccounts.map((a) => [a.id, a]));
@@ -62,8 +71,22 @@ export function HomePage() {
       <ScopeSelector />
 
       <Card>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">Saldo total</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex-1 text-sm text-muted">Saldo total</span>
+          <div role="radiogroup" aria-label="Moneda para mostrar" className="flex rounded-full bg-surface-2 p-0.5 text-xs">
+            {(['ARS', 'USD'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={display === c}
+                onClick={() => void updateSettings({ display_currency: c })}
+                className={`min-h-8 min-w-11 rounded-full px-2 ${display === c ? 'bg-surface font-semibold shadow-sm' : 'text-muted'}`}
+              >
+                {c === 'ARS' ? '$' : 'US$'}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={toggleHideAmounts}
@@ -73,8 +96,19 @@ export function HomePage() {
             <Icon name={hideAmounts ? 'eyeOff' : 'eye'} />
           </button>
         </div>
-        <Money cents={total.ARS} currency="ARS" className="block text-4xl font-semibold" />
-        {total.USD !== 0 && <Money cents={total.USD} currency="USD" className="block text-xl font-medium text-muted" />}
+        {converted !== null ? (
+          <Money cents={converted} currency={display} className="block text-4xl font-semibold" />
+        ) : (
+          <Money cents={total[display]} currency={display} className="block text-4xl font-semibold" />
+        )}
+        {total.ARS !== 0 && total.USD !== 0 && (
+          <p className="mt-1 text-xs text-muted">
+            <Money cents={total.ARS} currency="ARS" /> + <Money cents={total.USD} currency="USD" />
+            {converted !== null && quote
+              ? ` · dólar ${FX_LABEL[fxType]} ${formatMoney(quote.sell, 'ARS')}`
+              : ' · sin cotización para convertir'}
+          </p>
+        )}
       </Card>
 
       <Card>
@@ -82,15 +116,15 @@ export function HomePage() {
         <div className="grid grid-cols-3 gap-2">
           <div>
             <div className="text-xs text-muted">Ingresos</div>
-            <Money cents={cur.income} currency="ARS" tone="income" className="text-sm font-medium" />
+            <Money cents={cur.income} currency={display} tone="income" className="text-sm font-medium" />
           </div>
           <div>
             <div className="text-xs text-muted">Gastos</div>
-            <Money cents={cur.expense} currency="ARS" tone="expense" className="text-sm font-medium" />
+            <Money cents={cur.expense} currency={display} tone="expense" className="text-sm font-medium" />
           </div>
           <div>
             <div className="text-xs text-muted">Resultado</div>
-            <Money cents={cur.result} currency="ARS" tone="auto" className="text-sm font-semibold" />
+            <Money cents={cur.result} currency={display} tone="auto" className="text-sm font-semibold" />
           </div>
         </div>
         {expChange !== null && (

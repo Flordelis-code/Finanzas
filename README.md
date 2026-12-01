@@ -2,7 +2,7 @@
 
 Finanzas personales en ARS y USD. PWA instalable, funciona 100 % sin conexión y sincroniza con Supabase en segundo plano.
 
-> Estado: **fase 2 de 8** (núcleo). Ver `CLAUDE.md` para arquitectura y reglas de dinero.
+> Estado: **fase 3 de 8** (moneda). Ver `CLAUDE.md` para arquitectura y reglas de dinero.
 
 ## Desarrollo local
 

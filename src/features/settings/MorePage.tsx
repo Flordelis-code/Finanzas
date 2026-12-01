@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useAppState } from '@/app/state';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Card, PageHeader } from '@/ui/Page';
 
@@ -7,11 +6,11 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/cuentas', label: 'Cuentas', icon: 'wallet' },
   { to: '/categorias', label: 'Categorías', icon: 'tag' },
   { to: '/plantillas', label: 'Plantillas', icon: 'template' },
-  { to: '/ambitos', label: 'Ámbitos', icon: 'settings' },
+  { to: '/ambitos', label: 'Ámbitos', icon: 'list' },
+  { to: '/configuracion', label: 'Configuración y cotizaciones', icon: 'settings' },
 ];
 
 export function MorePage() {
-  const { theme, setTheme } = useAppState();
   return (
     <>
       <PageHeader title="Más" />
@@ -29,19 +28,6 @@ export function MorePage() {
             ))}
           </ul>
         </Card>
-
-        <Card className="!p-0">
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="flex min-h-14 w-full items-center gap-3 px-4 text-left"
-          >
-            <Icon name={theme === 'dark' ? 'moon' : 'sun'} className="h-5 w-5 text-muted" />
-            <span className="flex-1">Tema</span>
-            <span className="text-sm text-muted">{theme === 'dark' ? 'Oscuro' : 'Claro'}</span>
-          </button>
-        </Card>
-
         <p className="text-center text-xs text-muted">Plata v{__APP_VERSION__}</p>
       </div>
     </>

@@ -3,6 +3,9 @@ import { useAppState } from '@/app/state';
 import { useBalances } from '@/data/balances';
 import { useAccounts, useScopes } from '@/data/hooks';
 import { totalByCurrency } from '@/domain/balances';
+import { totalIn } from '@/domain/fx';
+import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
+import { useSettings } from '@/data/hooks';
 import type { Account, AccountType } from '@/domain/types';
 import { Icon } from '@/ui/Icon';
 import { Money } from '@/ui/Money';
@@ -25,6 +28,10 @@ export function AccountsPage() {
     accounts.map((a) => a.id),
   );
 
+  const display = useSettings()?.display_currency ?? 'ARS';
+  const { type: fxType, quote } = useDefaultQuote();
+  const converted = totalIn(total, display, quote?.sell);
+
   return (
     <>
       <PageHeader
@@ -37,7 +44,7 @@ export function AccountsPage() {
         }
       />
       <div className="space-y-3 px-4">
-        <Card className="flex items-center justify-between">
+        <Card className="flex flex-wrap items-center justify-between gap-y-2">
           <div>
             <div className="text-xs text-muted">Total en pesos</div>
             <Money cents={total.ARS} currency="ARS" className="text-xl font-semibold" />
@@ -46,6 +53,12 @@ export function AccountsPage() {
             <div className="text-xs text-muted">Total en dólares</div>
             <Money cents={total.USD} currency="USD" className="text-xl font-semibold" />
           </div>
+          {converted !== null && total.ARS !== 0 && total.USD !== 0 && (
+            <div className="w-full border-t border-app pt-2 text-sm text-muted">
+              Todo en {display === 'ARS' ? 'pesos' : 'dólares'}: <Money cents={converted} currency={display} className="font-semibold text-app" />{' '}
+              <span className="text-xs">(dólar {FX_LABEL[fxType]})</span>
+            </div>
+          )}
         </Card>
 
         <button
