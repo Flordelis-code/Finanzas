@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/* Modo oscuro por clase (.dark en <html>), oscuro por defecto. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --color-income: #34d399;
+  --color-expense: #fb7185;
+  --color-transfer: #93c5fd;
+  --color-brand: #10b981;
+}
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef0f3;
+  --border: #e2e5ea;
+  --text: #0f172a;
+  --muted: #64748b;
+  color-scheme: light;
+}
+.dark {
+  --bg: #0b0f14;
+  --surface: #131922;
+  --surface-2: #1b2330;
+  --border: #243042;
+  --text: #e8edf3;
+  --muted: #8a97a8;
+  color-scheme: dark;
+}
+
+@utility bg-app { background-color: var(--bg); }
+@utility bg-surface { background-color: var(--surface); }
+@utility bg-surface-2 { background-color: var(--surface-2); }
+@utility border-app { border-color: var(--border); }
+@utility text-app { color: var(--text); }
+@utility text-muted { color: var(--muted); }
+/* Números alineados (tabulares) para montos */
+@utility num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  font-family: var(--font-sans);
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
