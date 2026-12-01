@@ -32,7 +32,13 @@ export function TxRow({ tx, category, account, destAccount, onOpen, onDelete, on
         ? 'Ajuste de saldo'
         : (category?.name ?? 'Sin categoría');
   const icon = tx.type === 'transfer' ? '🔁' : tx.type === 'adjustment' ? '⚖️' : (category?.icon ?? '❔');
-  const subtitle = [tx.note, tx.type !== 'transfer' ? account?.name : null].filter(Boolean).join(' · ');
+  const subtitle = [
+    tx.installment_number ? `Cuota ${tx.installment_number}/${tx.installment_total}` : null,
+    tx.note,
+    tx.type !== 'transfer' ? account?.name : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const signed = tx.type === 'expense' ? -tx.amount : tx.amount;
   const tone = tx.type === 'income' ? 'income' : tx.type === 'expense' ? 'expense' : 'none';
 

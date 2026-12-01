@@ -155,6 +155,19 @@ export function TemplateEditPage() {
               ))}
             </div>
           )}
+          {account?.type === 'credit_card' && t.type === 'expense' && (
+            <label className="block space-y-1 text-sm">
+              <span className="text-muted">Cuotas por defecto</span>
+              <input
+                className={input}
+                type="number"
+                min={1}
+                max={60}
+                value={t.default_installments ?? 1}
+                onChange={(e) => set('default_installments', Math.min(60, Math.max(1, Number(e.target.value) || 1)))}
+              />
+            </label>
+          )}
           {t.type === 'transfer' ? (
             <label className="block space-y-1 text-sm">
               <span className="text-muted">Hacia</span>

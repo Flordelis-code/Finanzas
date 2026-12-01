@@ -131,6 +131,11 @@ export function AccountDetailPage() {
           )}
         </Card>
 
+        {account.type === 'credit_card' && (
+          <Link to={`/tarjeta/${account.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand font-medium text-white">
+            🧾 Resúmenes y cuotas
+          </Link>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -144,7 +149,7 @@ export function AccountDetailPage() {
             onClick={() => openQuickAdd({ type: 'transfer', destAccountId: account.id })}
             className="min-h-12 rounded-xl bg-surface-2 text-sm font-medium"
           >
-            {account.type === 'credit_card' ? '💳 Pagar tarjeta' : '📥 Transferir hacia acá'}
+            {account.type === 'credit_card' ? '💳 Pago suelto' : '📥 Transferir hacia acá'}
           </button>
         </div>
 

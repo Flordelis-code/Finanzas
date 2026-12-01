@@ -13,6 +13,7 @@ import { CategoriesPage } from '@/features/settings/CategoriesPage';
 import { ScopesPage } from '@/features/settings/ScopesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TemplatesPage } from '@/features/templates/TemplatesPage';
+import { CardPage } from '@/features/cards/CardPage';
 import { TemplateEditPage } from '@/features/templates/TemplateEditPage';
 
 export function App() {
@@ -30,6 +31,7 @@ export function App() {
               <Route path="cuentas/nueva" element={<AccountEditPage />} />
               <Route path="cuentas/:id" element={<AccountDetailPage />} />
               <Route path="cuentas/:id/editar" element={<AccountEditPage />} />
+              <Route path="tarjeta/:id" element={<CardPage />} />
               <Route path="categorias" element={<CategoriesPage />} />
               <Route path="ambitos" element={<ScopesPage />} />
               <Route path="configuracion" element={<SettingsPage />} />

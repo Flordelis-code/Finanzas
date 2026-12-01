@@ -63,7 +63,11 @@ export async function createTx(d: TxDraft): Promise<Transaction> {
 export async function updateTx(id: UUID, patch: Partial<Transaction>): Promise<void> {
   const cur = await db.transactions.get(id);
   if (!cur) return;
-  await putRow('transactions', { ...cur, ...patch, id });
+  const next = { ...cur, ...patch, id };
+  // Si cambió la fecha o la cuenta de un consumo en 1 pago, el resumen se recalcula
+  // (assignPendingCharges). Las cuotas conservan su resumen.
+  if (!next.installment_plan_id && (next.date !== cur.date || next.account_id !== cur.account_id)) next.statement_id = null;
+  await putRow('transactions', next);
 }
 
 export async function deleteTxs(ids: UUID[]): Promise<void> {

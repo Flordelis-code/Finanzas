@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saveTemplate, templateFromTx } from '@/data/templates';
+import { createInstallmentPurchase, deleteInstallmentPlan, restoreInstallmentPlan } from '@/data/cards';
+import { splitEven } from '@/domain/money';
 import { useAppState, type QuickAddRequest } from '@/app/state';
 import { db } from '@/data/db';
 import { useAccounts, useCategories, useScopes, useSettings } from '@/data/hooks';
@@ -59,6 +61,8 @@ export function QuickAddSheet() {
   const [fxManual, setFxManual] = useState('');
   const quotes = useQuotes();
   const [templateId, setTemplateId] = useState<UUID | null>(null);
+  /** Cuotas (solo gastos con tarjeta de crédito). */
+  const [installments, setInstallments] = useState(1);
   const navigate = useNavigate();
   const loaded = useRef(false);
 
@@ -96,6 +100,7 @@ export function QuickAddSheet() {
         const t = await db.templates.get(req.templateId);
         if (t) {
           setTemplateId(t.id);
+          if (t.default_installments && t.default_installments > 1) setInstallments(t.default_installments);
           if (t.type !== 'adjustment') setType(t.type);
           if (t.amount) setAmount(centsToKeypad(t.amount));
           const acc = accounts.find((a) => a.id === t.account_id);
@@ -157,6 +162,7 @@ export function QuickAddSheet() {
 
   const amountCents = keypadToCents(amount);
   const destCents = crossCurrency ? keypadToCents(destAmount) : amountCents;
+  const showInstallments = !editing && type === 'expense' && account?.type === 'credit_card';
   const canSave =
     amountCents > 0 &&
     !!account &&
@@ -170,7 +176,8 @@ export function QuickAddSheet() {
 
   function pickAccount(a: Account) {
     setAccountId(a.id);
-    if (!currenciesOf(a).includes(currency)) setCurrency(a.currency);
+    // Al cambiar de cuenta, la moneda vuelve a la de la cuenta (en tarjetas, pesos; se cambia con ⇄).
+    setCurrency(a.currency);
   }
   function pickDest(a: Account) {
     setDestAccountId(a.id);
@@ -247,13 +254,23 @@ export function QuickAddSheet() {
         closeQuickAdd();
         return;
       }
-      const tx = await createTx({ ...fields, fx_rate, fx_type });
       await setLastAccount(type, account.id);
       const label = isTransfer ? 'Transferencia' : (cat?.name ?? '');
-      toast(`${label} · ${formatMoney(amountCents, currency)}`, {
-        label: 'Deshacer',
-        onClick: () => void deleteTxs([tx.id]),
-      });
+      if (showInstallments && installments > 1) {
+        const txs = await createInstallmentPurchase(account, { ...fields, fx_rate, fx_type }, installments, fields.note || label);
+        const planId = txs[0]!.installment_plan_id!;
+        toast(`${label} · ${installments} cuotas de ${formatMoney(txs[1]!.amount, currency)}`, {
+          label: 'Deshacer',
+          onClick: () => void deleteInstallmentPlan(planId),
+        });
+      } else {
+        const tx = await createTx({ ...fields, fx_rate, fx_type });
+        toast(`${label} · ${formatMoney(amountCents, currency)}`, {
+          label: 'Deshacer',
+          onClick: () => void deleteTxs([tx.id]),
+        });
+      }
+      setInstallments(1);
       if (again) reset();
       else closeQuickAdd();
     } finally {
@@ -263,6 +280,19 @@ export function QuickAddSheet() {
 
   async function onDelete() {
     if (!editing) return;
+    if (editing.installment_plan_id) {
+      const all = window.confirm(
+        `Es la cuota ${editing.installment_number} de ${editing.installment_total}. ¿Borrar TODA la compra en cuotas? (Cancelar = borrar solo esta cuota)`,
+      );
+      if (all) {
+        const planId = editing.installment_plan_id;
+        const ids = await deleteInstallmentPlan(planId);
+        haptic(20);
+        toast('Compra en cuotas borrada', { label: 'Deshacer', onClick: () => void restoreInstallmentPlan(planId, ids) });
+        closeQuickAdd();
+        return;
+      }
+    }
     await deleteTxs([editing.id]);
     haptic(20);
     toast('Movimiento borrado', { label: 'Deshacer', onClick: () => void restoreTxs([editing.id]) });
@@ -481,6 +511,45 @@ export function QuickAddSheet() {
             </div>
           )}
         </div>
+
+        {/* Cuotas (tarjeta) */}
+        {showInstallments && (
+          <div className="flex items-center gap-1.5 overflow-x-auto px-3 pt-1">
+            <span className="w-12 shrink-0 text-xs text-muted">Cuotas</span>
+            {[1, 3, 6, 12].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setInstallments(n)}
+                aria-pressed={installments === n}
+                className={`min-h-9 min-w-11 shrink-0 rounded-full px-3 text-sm ${installments === n ? 'bg-brand text-white' : 'bg-surface-2'}`}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                const v = Number(window.prompt('¿Cuántas cuotas?', String(installments)));
+                if (Number.isInteger(v) && v >= 1 && v <= 60) setInstallments(v);
+              }}
+              aria-pressed={![1, 3, 6, 12].includes(installments)}
+              className={`min-h-9 shrink-0 rounded-full px-3 text-sm ${![1, 3, 6, 12].includes(installments) ? 'bg-brand text-white' : 'bg-surface-2'}`}
+            >
+              {![1, 3, 6, 12].includes(installments) ? installments : 'Otra'}
+            </button>
+            {installments > 1 && amountCents > 0 && (
+              <span className="num shrink-0 text-xs text-muted">
+                {installments} × {formatMoney(splitEven(amountCents, installments)[1] ?? 0, currency)}
+              </span>
+            )}
+          </div>
+        )}
+        {editing?.installment_plan_id && (
+          <p className="px-3 pt-1 text-xs text-muted">
+            💳 Cuota {editing.installment_number} de {editing.installment_total}: los cambios afectan solo esta cuota.
+          </p>
+        )}
 
         {/* Cuenta, moneda, fecha, nota */}
         <div className="space-y-1.5 px-3 pt-1">
