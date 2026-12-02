@@ -41,7 +41,10 @@ export interface Account extends BaseRow {
   currency: Currency;
   initial_balance: Cents;
   /** Solo para tarjetas: saldo inicial en USD. */
+  /** Saldo inicial en USD (tarjetas y cuentas con pesos y dólares). */
   initial_balance_usd: Cents | null;
+  /** La cuenta admite pesos y dólares (ej. Efectivo). Las tarjetas siempre. */
+  dual_currency?: boolean;
   color: string;
   icon: string;
   sort_order: number;

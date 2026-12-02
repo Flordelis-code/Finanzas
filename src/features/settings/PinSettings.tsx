@@ -54,7 +54,7 @@ export function PinSettings() {
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-medium">🔒 PIN al abrir</h2>
+          <h2 className="font-medium">PIN al abrir</h2>
           <p className="text-sm text-muted">{enabled ? 'Activado en este celular.' : 'Desactivado.'}</p>
         </div>
         {mode === 'idle' && (

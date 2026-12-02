@@ -26,7 +26,7 @@ export function BackupPage() {
       if (r === 'cancelled') return;
       await markBackupDone();
       haptic(20);
-      toast(r === 'shared' ? 'Backup listo ✅' : 'Backup descargado en el celular ✅');
+      toast(r === 'shared' ? 'Backup listo' : 'Backup descargado en el celular');
     } finally {
       setBusy(false);
     }
@@ -62,7 +62,7 @@ export function BackupPage() {
       await restoreBackup(pending.backup);
       setPending(null);
       haptic(30);
-      toast('Datos restaurados ✅');
+      toast('Datos restaurados');
     } finally {
       setBusy(false);
     }
@@ -86,7 +86,7 @@ export function BackupPage() {
       <div className="space-y-3 px-4 pb-6">
         <Card className="space-y-3">
           <div>
-            <h2 className="font-medium">💾 Copia de seguridad</h2>
+            <h2 className="font-medium">Copia de seguridad</h2>
             <p className="text-sm text-muted">
               Tus datos viven solo en este celular. Guardá una copia fuera de él: Google Drive, WhatsApp a vos mismo o mail.
             </p>
@@ -110,7 +110,7 @@ export function BackupPage() {
 
         <Card className="space-y-3">
           <div>
-            <h2 className="font-medium">♻️ Restaurar</h2>
+            <h2 className="font-medium">Restaurar</h2>
             <p className="text-sm text-muted">Reemplaza TODOS los datos de este celular por los del backup. Antes se guarda una copia de lo actual por si querés deshacer.</p>
           </div>
           <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void pickFile(e.target.files?.[0])} />
@@ -147,7 +147,7 @@ export function BackupPage() {
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-medium">📄 Exportar a Excel</h2>
+          <h2 className="font-medium">Exportar a Excel</h2>
           <p className="text-sm text-muted">Todos los movimientos en CSV (separado por “;” y con coma decimal, listo para Excel o Google Sheets).</p>
           <button type="button" disabled={busy} onClick={() => void csv()} className="min-h-11 w-full rounded-xl bg-surface-2 text-sm">
             Exportar movimientos (CSV)
@@ -155,7 +155,7 @@ export function BackupPage() {
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-medium">📥 Importar históricos</h2>
+          <h2 className="font-medium">Importar históricos</h2>
           <p className="text-sm text-muted">Traé movimientos viejos desde un CSV (Excel, Google Sheets u otra app), eligiendo qué es cada columna.</p>
           <Link to="/importar" className="flex min-h-11 w-full items-center justify-center rounded-xl bg-surface-2 text-sm">
             Importar desde CSV

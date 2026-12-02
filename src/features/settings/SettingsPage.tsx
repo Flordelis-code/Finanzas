@@ -200,8 +200,8 @@ export function SettingsPage() {
               label="Tema"
               value={theme}
               options={[
-                { id: 'dark', label: '🌙 Oscuro' },
-                { id: 'light', label: '☀️ Claro' },
+                { id: 'dark', label: 'Oscuro' },
+                { id: 'light', label: 'Claro' },
               ]}
               onChange={(v) => {
                 setTheme(v);

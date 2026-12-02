@@ -4,6 +4,7 @@ import { useAppState } from '@/app/state';
 import { useBalances } from '@/data/balances';
 import { useAccounts, useCategories, useSettings } from '@/data/hooks';
 import { createTx, useAllTransactions } from '@/data/transactions';
+import { currenciesOf } from '@/domain/accounts';
 import { adjustmentAmount } from '@/domain/balances';
 import { formatMoney, parseAmount } from '@/domain/money';
 import { filterTxs, sortTxs } from '@/domain/txlist';
@@ -34,7 +35,7 @@ export function AccountDetailPage() {
   if (!account) return <PageHeader title="Cuenta" back />;
 
   const bal = balances.get(account.id) ?? { ARS: 0, USD: 0 };
-  const currencies: Currency[] = account.type === 'credit_card' ? ['ARS', 'USD'] : [account.currency];
+  const currencies: Currency[] = currenciesOf(account);
   const accById = new Map(accounts.map((a) => [a.id, a]));
   const catById = new Map(categories.map((c) => [c.id, c]));
 
@@ -65,7 +66,7 @@ export function AccountDetailPage() {
   return (
     <>
       <PageHeader
-        title={`${account.icon} ${account.name}`}
+        title={account.name}
         back
         right={
           <Link to={`/cuentas/${account.id}/editar`} className="flex min-h-11 items-center px-2 text-sm text-brand">
@@ -133,7 +134,7 @@ export function AccountDetailPage() {
 
         {account.type === 'credit_card' && (
           <Link to={`/tarjeta/${account.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand font-medium text-white">
-            🧾 Resúmenes y cuotas
+            Resúmenes y cuotas
           </Link>
         )}
         <div className="grid grid-cols-2 gap-2">
@@ -142,14 +143,14 @@ export function AccountDetailPage() {
             onClick={() => openQuickAdd({ type: 'transfer', accountId: account.id })}
             className="min-h-12 rounded-xl bg-surface-2 text-sm font-medium"
           >
-            🔁 Transferir desde acá
+            Transferir desde acá
           </button>
           <button
             type="button"
             onClick={() => openQuickAdd({ type: 'transfer', destAccountId: account.id })}
             className="min-h-12 rounded-xl bg-surface-2 text-sm font-medium"
           >
-            {account.type === 'credit_card' ? '💳 Pago suelto' : '📥 Transferir hacia acá'}
+            {account.type === 'credit_card' ? 'Pago suelto' : 'Transferir hacia acá'}
           </button>
         </div>
 
@@ -161,7 +162,7 @@ export function AccountDetailPage() {
         </div>
       </div>
       {txs.length === 0 ? (
-        <EmptyState icon="🪙" title="Sin movimientos en esta cuenta" />
+        <EmptyState icon="coins" title="Sin movimientos en esta cuenta" />
       ) : (
         <div className="mt-2 divide-y divide-[var(--border)] border-y border-app">
           {txs.map((tx) => (

@@ -9,8 +9,8 @@ export function newCategory(scopeId: UUID, type: CategoryType, sortOrder: number
     parent_id: null,
     name: '',
     type,
-    icon: '📦',
-    color: type === 'expense' ? '#f87171' : '#34d399',
+    icon: type === 'expense' ? 'package' : 'coins',
+    color: type === 'expense' ? '#64748b' : '#22c55e',
     sort_order: sortOrder,
     archived: false,
   };

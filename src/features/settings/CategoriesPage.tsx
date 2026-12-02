@@ -10,6 +10,8 @@ import type { Category, CategoryType, UUID } from '@/domain/types';
 import { Card, PageHeader } from '@/ui/Page';
 import { useToast } from '@/ui/Toast';
 import { CategoryEditSheet } from './CategoryEditSheet';
+import { Glyph } from '@/ui/glyphs';
+import { GripVertical } from 'lucide-react';
 
 export function CategoriesPage() {
   const all = useCategories({ includeArchived: true });
@@ -45,13 +47,13 @@ export function CategoriesPage() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted">Tocá una categoría para editarla, fusionarla o archivarla. Arrastrá ⠿ para reordenar.</p>
+        <p className="text-xs text-muted">Tocá una categoría para editarla, fusionarla o archivarla. Arrastrá desde las rayitas para reordenar.</p>
 
         {scopes.map((s) => (
           <Card key={s.id} className="!p-0">
             <div className="flex items-center justify-between px-4 pt-3 pb-1">
               <h2 className="text-sm font-medium text-muted">
-                {s.icon} {s.name}
+                {s.name}
               </h2>
               <button type="button" onClick={() => create(s.id)} className="min-h-11 px-1 text-sm text-brand">
                 + Nueva
@@ -76,7 +78,7 @@ export function CategoriesPage() {
                 <ul className="divide-y divide-[var(--border)]">
                   {archived.map((c) => (
                     <li key={c.id} className="flex min-h-12 items-center gap-3 px-4">
-                      <span className="text-xl opacity-60">{c.icon}</span>
+                      <span className="opacity-60"><Glyph icon={c.icon} color={c.color} size={32} /></span>
                       <span className="flex-1 text-muted">{c.name}</span>
                       <button
                         type="button"
@@ -169,12 +171,10 @@ function SortableRow({
           {...attributes}
           {...listeners}
         >
-          ⠿
+          <GripVertical size={18} />
         </button>
         <button type="button" onClick={() => onOpen(c)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 pr-2 text-left">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center text-xl" aria-hidden="true">
-            {c.icon}
-          </span>
+          <Glyph icon={c.icon} color={c.color} size={34} />
           <span className="truncate">{c.name}</span>
         </button>
         <button
@@ -191,9 +191,7 @@ function SortableRow({
           {kids.map((k) => (
             <li key={k.id}>
               <button type="button" onClick={() => onOpen(k)} className="flex min-h-11 w-full items-center gap-2 pl-3 text-left text-sm">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center" aria-hidden="true">
-                  {k.icon}
-                </span>
+                <Glyph icon={k.icon} color={k.color} size={26} />
                 <span className="truncate">{k.name}</span>
               </button>
             </li>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { hasPin, verifyPin } from '@/data/pin';
 import { Icon } from '@/ui/Icon';
+import { Lock } from 'lucide-react';
 
 /** Se vuelve a pedir el PIN si la app estuvo en segundo plano más de este tiempo. */
 const RELOCK_AFTER_MS = 60_000;
@@ -56,8 +57,8 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   return (
     <div className="pt-safe pb-safe fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-app px-8" role="dialog" aria-modal="true" aria-label="Ingresá tu PIN">
       <div className="text-center">
-        <div className="text-4xl" aria-hidden="true">
-          🔒
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/15 text-brand" aria-hidden="true">
+          <Lock size={28} strokeWidth={1.9} />
         </div>
         <h1 className="mt-2 text-lg font-semibold">Plata</h1>
         <p className="text-sm text-muted">Ingresá tu PIN</p>

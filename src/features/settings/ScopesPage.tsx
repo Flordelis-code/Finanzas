@@ -5,8 +5,9 @@ import { putRow, baseRow } from '@/data/write';
 import type { Scope } from '@/domain/types';
 import { Card, PageHeader } from '@/ui/Page';
 import { useToast } from '@/ui/Toast';
+import { Glyph } from '@/ui/glyphs';
 
-const ICONS = ['🙂', '🩺', '🏠', '🐄', '✈️', '🎓', '👪', '💼'];
+const ICONS = ['user', 'paw-print', 'house', 'tractor', 'plane', 'graduation-cap', 'heart', 'briefcase'];
 
 export function ScopesPage() {
   const scopes = useLiveQuery(async () => (await db.scopes.toArray()).filter((s) => !s.deleted_at).sort((a, b) => a.sort_order - b.sort_order)) ?? [];
@@ -44,7 +45,7 @@ export function ScopesPage() {
           <ul className="divide-y divide-[var(--border)]">
             {scopes.map((s) => (
               <li key={s.id} className="flex min-h-14 items-center gap-3 px-4">
-                <span className="text-xl">{s.icon}</span>
+                <Glyph icon={s.icon} color={s.color} size={32} />
                 <span className={`flex-1 ${s.archived ? 'text-muted line-through' : ''}`}>{s.name}</span>
                 <button type="button" onClick={() => void rename(s)} className="min-h-11 px-2 text-sm text-brand">
                   Renombrar

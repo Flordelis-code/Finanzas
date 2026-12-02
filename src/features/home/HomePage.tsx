@@ -9,6 +9,7 @@ import { formatMoney } from '@/domain/money';
 import type { Currency } from '@/domain/types';
 import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
 import { useAllTransactions } from '@/data/transactions';
+import { isDual } from '@/domain/accounts';
 import { totalByCurrency } from '@/domain/balances';
 import { pctChange, periodResult } from '@/domain/results';
 import { filterTxs, sortTxs } from '@/domain/txlist';
@@ -24,6 +25,7 @@ import { TemplateChips } from './TemplateChips';
 import { CardDueAlerts } from './CardDueAlerts';
 import { BudgetAlerts } from './BudgetAlerts';
 import { BackupReminder } from './BackupReminder';
+import { Glyph } from '@/ui/glyphs';
 
 /**
  * Inicio. Saldos y resumen del mes en vivo. Chips de plantillas, alertas y toggle ARS/USD
@@ -187,12 +189,10 @@ export function HomePage() {
             return (
               <li key={a.id}>
                 <Link to={`/cuentas/${a.id}`} className="flex min-h-12 items-center gap-3">
-                  <span className="text-xl" aria-hidden="true">
-                    {a.icon}
-                  </span>
+                  <Glyph icon={a.icon} color={a.color} size={32} />
                   <span className="flex-1 truncate">{a.name}</span>
                   <span className="text-right">
-                    {a.type === 'credit_card' ? (
+                    {isDual(a) ? (
                       <>
                         <Money cents={b.ARS} currency="ARS" className="block" />
                         {b.USD !== 0 && <Money cents={b.USD} currency="USD" className="block text-xs text-muted" />}

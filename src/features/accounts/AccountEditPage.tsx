@@ -9,9 +9,8 @@ import type { Account, AccountType, Currency } from '@/domain/types';
 import { Card, PageHeader } from '@/ui/Page';
 import { useToast } from '@/ui/Toast';
 import { ACCOUNT_TYPE_LABEL } from './AccountsPage';
+import { GlyphField } from '@/ui/glyphs';
 
-const COLORS = ['#34d399', '#22c55e', '#60a5fa', '#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#fb923c', '#f87171', '#94a3b8'];
-const ICONS = ['💵', '💲', '🏦', '📲', '💳', '📈', '🐷', '💰', '🪙', '🏧'];
 
 function emptyAccount(scopeId: string): Account {
   return {
@@ -22,8 +21,8 @@ function emptyAccount(scopeId: string): Account {
     currency: 'ARS',
     initial_balance: 0,
     initial_balance_usd: null,
-    color: COLORS[2]!,
-    icon: '🏦',
+    color: '#3b82f6',
+    icon: 'landmark',
     sort_order: Date.now() % 1_000_000,
     archived: false,
     closing_day: null,
@@ -63,9 +62,10 @@ export function AccountEditPage() {
   if (!acc) return <PageHeader title="Cuenta" back />;
   const set = <K extends keyof Account>(k: K, v: Account[K]) => setAcc({ ...acc, [k]: v });
   const isCard = acc.type === 'credit_card';
+  const dual = isCard || !!acc.dual_currency;
   const initialCents = parseAmount(initial);
   const initialUsdCents = parseAmount(initialUsd);
-  const valid = acc.name.trim() !== '' && initialCents !== null && (!isCard || initialUsdCents !== null);
+  const valid = acc.name.trim() !== '' && initialCents !== null && (!dual || initialUsdCents !== null);
 
   async function save() {
     if (!acc || !valid) return;
@@ -73,9 +73,10 @@ export function AccountEditPage() {
     await saveAccount({
       ...acc,
       name: acc.name.trim(),
-      currency: card ? 'ARS' : acc.currency,
+      currency: card || acc.dual_currency ? 'ARS' : acc.currency,
+      dual_currency: card ? false : !!acc.dual_currency,
       initial_balance: initialCents ?? 0,
-      initial_balance_usd: card ? (initialUsdCents ?? 0) : null,
+      initial_balance_usd: card || acc.dual_currency ? (initialUsdCents ?? 0) : null,
       closing_day: card ? (acc.closing_day ?? 25) : null,
       due_day: card ? (acc.due_day ?? 5) : null,
       credit_limit: card ? parseAmount(limit) : null,
@@ -114,24 +115,41 @@ export function AccountEditPage() {
           {!isCard && (
             <div className="space-y-1 text-sm">
               <span className="text-muted">Moneda</span>
-              <div className="flex gap-2">
-                {(['ARS', 'USD'] as Currency[]).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => set('currency', c)}
-                    className={`min-h-11 flex-1 rounded-xl ${acc.currency === c ? 'bg-brand text-white' : 'bg-surface-2'}`}
-                  >
-                    {c === 'ARS' ? '$ Pesos' : 'US$ Dólares'}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['ARS', '$ Pesos'],
+                    ['USD', 'US$ Dólares'],
+                    ['BOTH', 'Pesos y dólares'],
+                  ] as const
+                ).map(([k, l]) => {
+                  const on = k === 'BOTH' ? !!acc.dual_currency : !acc.dual_currency && acc.currency === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() =>
+                        setAcc({ ...acc, dual_currency: k === 'BOTH', currency: k === 'BOTH' ? 'ARS' : (k as Currency) })
+                      }
+                      className={`min-h-11 rounded-xl px-1 text-sm ${on ? 'bg-brand text-white' : 'bg-surface-2'}`}
+                    >
+                      {l}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
           <label className="block space-y-1 text-sm">
-            <span className="text-muted">Saldo inicial {isCard ? 'en pesos (deuda en negativo)' : ''}</span>
+            <span className="text-muted">Saldo inicial {isCard ? 'en pesos (deuda en negativo)' : dual ? 'en pesos' : ''}</span>
             <input className={input} inputMode="decimal" value={initial} onChange={(e) => setInitial(e.target.value)} />
           </label>
+          {dual && !isCard && (
+            <label className="block space-y-1 text-sm">
+              <span className="text-muted">Saldo inicial en dólares</span>
+              <input className={input} inputMode="decimal" value={initialUsd} onChange={(e) => setInitialUsd(e.target.value)} />
+            </label>
+          )}
           {isCard && (
             <>
               <label className="block space-y-1 text-sm">
@@ -178,37 +196,7 @@ export function AccountEditPage() {
               ))}
             </select>
           </label>
-          <div className="space-y-1 text-sm">
-            <span className="text-muted">Ícono</span>
-            <div className="flex flex-wrap gap-1.5">
-              {ICONS.map((i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => set('icon', i)}
-                  aria-pressed={acc.icon === i}
-                  className={`h-11 w-11 rounded-xl text-xl ${acc.icon === i ? 'ring-2 ring-brand' : 'bg-surface-2'}`}
-                >
-                  {i}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1 text-sm">
-            <span className="text-muted">Color</span>
-            <div className="flex flex-wrap gap-1.5">
-              {COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Color ${c}`}
-                  onClick={() => set('color', c)}
-                  className={`h-11 w-11 rounded-full ${acc.color === c ? 'ring-2 ring-offset-2 ring-offset-[var(--surface)]' : ''}`}
-                  style={{ background: c, ['--tw-ring-color' as string]: c }}
-                />
-              ))}
-            </div>
-          </div>
+          <GlyphField icon={acc.icon} color={acc.color} onChange={(icon, color) => setAcc({ ...acc, icon, color })} />
         </Card>
         <button
           type="button"

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppState } from '@/app/state';
 import { useAccounts, useCategories, useScopes } from '@/data/hooks';
 import { bulkSetAccount, bulkSetCategory, deleteTxs, restoreTxs, undoMove, useAllTransactions } from '@/data/transactions';
+import { isDual } from '@/domain/accounts';
 import { filterTxs, groupByDay, sortTxs, type TxFilter } from '@/domain/txlist';
 import type { Account, Category, Currency, TxType, UUID } from '@/domain/types';
 import { dayLabel } from '@/ui/dates';
@@ -11,6 +12,7 @@ import { Money } from '@/ui/Money';
 import { EmptyState, PageHeader } from '@/ui/Page';
 import { haptic, useToast } from '@/ui/Toast';
 import { TxRow } from './TxRow';
+import { Glyph } from '@/ui/glyphs';
 
 const PAGE = 60; // días por "página" para no renderizar miles de filas de una
 
@@ -157,7 +159,7 @@ export function TransactionsPage() {
 
       {all && groups.length === 0 ? (
         <EmptyState
-          icon="🧾"
+          icon="receipt"
           title={text || activeFilters ? 'No hay movimientos con esos filtros' : 'Todavía no hay movimientos'}
           hint={text || activeFilters ? undefined : 'Tocá el botón + para cargar el primero.'}
         />
@@ -261,7 +263,7 @@ function Filters({ filter, onChange }: { filter: TxFilter; onChange: (f: TxFilte
         <option value="">Todas las cuentas</option>
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>
-            {a.icon} {a.name}
+            {a.name}
           </option>
         ))}
       </select>
@@ -270,7 +272,7 @@ function Filters({ filter, onChange }: { filter: TxFilter; onChange: (f: TxFilte
         {categories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.parent_id ? '  ↳ ' : ''}
-            {c.icon} {c.name}
+            {c.name}
           </option>
         ))}
       </select>
@@ -334,7 +336,7 @@ export function CategoryPicker({
                 onClick={() => onPick(c)}
                 className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface-2 px-1 text-center text-[11px]"
               >
-                <span className="text-2xl">{c.icon}</span>
+                <Glyph icon={c.icon} color={c.color} size={34} />
                 <span className="line-clamp-2">{c.name}</span>
               </button>
             ))}
@@ -359,11 +361,9 @@ function AccountPicker({ accounts, onPick, onClose }: { accounts: Account[]; onP
           {accounts.map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => onPick(a)} className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-surface-2 px-3 text-left">
-                <span className="text-xl" aria-hidden="true">
-                  {a.icon}
-                </span>
+                <Glyph icon={a.icon} color={a.color} size={32} />
                 <span className="flex-1">{a.name}</span>
-                <span className="text-xs text-muted">{a.type === 'credit_card' ? 'ARS + USD' : a.currency}</span>
+                <span className="text-xs text-muted">{isDual(a) ? 'ARS + USD' : a.currency}</span>
               </button>
             </li>
           ))}

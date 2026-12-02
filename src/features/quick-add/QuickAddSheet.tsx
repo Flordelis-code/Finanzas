@@ -9,6 +9,7 @@ import { useAccounts, useCategories, useScopes, useSettings } from '@/data/hooks
 import {
   createTx, deleteTxs, duplicateTx, getLastAccount, restoreTxs, setLastAccount, updateTx, useAllTransactions,
 } from '@/data/transactions';
+import { currenciesOf } from '@/domain/accounts';
 import { impliedRate, isReasonableRate } from '@/domain/fx';
 import {
   centsToKeypad, CURRENCY_SYMBOL, formatMoney, keypadDisplay, keypadPress, keypadToCents, parseAmount, type KeypadKey,
@@ -20,6 +21,7 @@ import { dayLabel, todayISO } from '@/ui/dates';
 import { Icon } from '@/ui/Icon';
 import { Keypad } from '@/ui/Keypad';
 import { haptic, useToast } from '@/ui/Toast';
+import { Glyph, GlyphInline } from '@/ui/glyphs';
 
 type QType = QuickAddRequest['type'];
 const TYPES: { id: QType; label: string }[] = [
@@ -28,9 +30,6 @@ const TYPES: { id: QType; label: string }[] = [
   { id: 'transfer', label: 'Transferir' },
 ];
 
-/** Moneda que puede usar una cuenta: las tarjetas son duales. */
-const currenciesOf = (a: Account | undefined): Currency[] =>
-  !a ? ['ARS'] : a.type === 'credit_card' ? ['ARS', 'USD'] : [a.currency];
 
 export function QuickAddSheet() {
   const { quickAdd, closeQuickAdd, scopeFilter } = useAppState();
@@ -111,7 +110,7 @@ export function QuickAddSheet() {
           if (t.dest_account_id) {
             setDestAccountId(t.dest_account_id);
             const d = accounts.find((a) => a.id === t.dest_account_id);
-            setDestCurrency(d && d.type !== 'credit_card' ? d.currency : t.currency);
+            setDestCurrency(d && !currenciesOf(d).includes(t.currency) ? d.currency : t.currency);
           }
           return;
         }
@@ -166,7 +165,7 @@ export function QuickAddSheet() {
   const canSave =
     amountCents > 0 &&
     !!account &&
-    (isTransfer ? !!destAccount && destAccount.id !== account.id && destCents > 0 : !!categoryId);
+    (isTransfer ? !!destAccount && (destAccount.id !== account.id || currency !== destCurrency) && destCents > 0 : !!categoryId);
 
   function pressKey(k: KeypadKey) {
     haptic(5);
@@ -181,7 +180,9 @@ export function QuickAddSheet() {
   }
   function pickDest(a: Account) {
     setDestAccountId(a.id);
-    setDestCurrency(currenciesOf(a).includes(currency) ? currency : a.currency);
+    // Misma cuenta (pesos y dólares): el destino es la otra moneda (compra/venta de dólares).
+    if (a.id === accountId) setDestCurrency(currency === 'ARS' ? 'USD' : 'ARS');
+    else setDestCurrency(currenciesOf(a).includes(currency) ? currency : a.currency);
   }
 
   /** Cambia la moneda; si la cuenta no la admite, salta a una que sí. */
@@ -191,7 +192,8 @@ export function QuickAddSheet() {
       setCurrency(next);
       return;
     }
-    const alt = accounts.find((a) => a.currency === next && a.type !== 'credit_card') ?? accounts.find((a) => currenciesOf(a).includes(next));
+    const alt =
+      accounts.find((a) => a.type !== 'credit_card' && currenciesOf(a).includes(next)) ?? accounts.find((a) => currenciesOf(a).includes(next));
     if (!alt) {
       toast(`No tenés cuentas en ${next}`);
       return;
@@ -304,7 +306,7 @@ export function QuickAddSheet() {
     const cat = categories.find((c) => c.id === editing.category_id);
     const name = window.prompt('Nombre de la plantilla', editing.note || cat?.name || 'Plantilla')?.trim();
     if (!name) return;
-    const t = templateFromTx(editing, name, cat?.icon ?? '⚡');
+    const t = templateFromTx(editing, name, cat?.icon ?? 'zap');
     await saveTemplate(t);
     toast('Plantilla creada: revisala y fijala si querés');
     closeQuickAdd();
@@ -360,13 +362,13 @@ export function QuickAddSheet() {
         {editing && (
           <div className="flex justify-end gap-1 px-3 pt-1 text-xs">
             <button type="button" onClick={() => void onMakeTemplate()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3">
-              <span aria-hidden="true">⚡</span> Plantilla
+              Plantilla
             </button>
             <button type="button" onClick={() => void onDuplicate()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3">
               <span aria-hidden="true">⧉</span> Duplicar
             </button>
             <button type="button" onClick={() => void onDelete()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3 text-expense">
-              <span aria-hidden="true">🗑️</span> Borrar
+              Borrar
             </button>
           </div>
         )}
@@ -493,9 +495,7 @@ export function QuickAddSheet() {
                       active ? 'bg-brand/20 ring-2 ring-brand' : 'bg-surface-2'
                     }`}
                   >
-                    <span className="text-2xl" aria-hidden="true">
-                      {c.icon}
-                    </span>
+                    <Glyph icon={c.icon} color={c.color} size={34} />
                     <span className="line-clamp-2">{c.name}</span>
                   </button>
                 );
@@ -504,7 +504,8 @@ export function QuickAddSheet() {
           ) : (
             <div className="py-1">
               <p className="mb-1 text-xs text-muted">Hacia</p>
-              <AccountChips accounts={accounts.filter((a) => a.id !== accountId)} selected={destAccountId} onPick={pickDest} />
+              {/* Una cuenta con pesos y dólares puede ser destino de sí misma: comprar dólares con pesos del mismo Efectivo. */}
+              <AccountChips accounts={accounts.filter((a) => a.id !== accountId || currenciesOf(a).length > 1)} selected={destAccountId} onPick={pickDest} />
               {destAccount && currenciesOf(destAccount).length > 1 && (
                 <CurrencyToggle value={destCurrency} onChange={setDestCurrency} label="Moneda que se paga" />
               )}
@@ -547,7 +548,7 @@ export function QuickAddSheet() {
         )}
         {editing?.installment_plan_id && (
           <p className="px-3 pt-1 text-xs text-muted">
-            💳 Cuota {editing.installment_number} de {editing.installment_total}: los cambios afectan solo esta cuota.
+            Cuota {editing.installment_number} de {editing.installment_total}: los cambios afectan solo esta cuota.
           </p>
         )}
 
@@ -574,7 +575,7 @@ export function QuickAddSheet() {
                 dateChips.includes(date) ? 'bg-surface-2' : 'bg-brand text-white'
               }`}
             >
-              📅 {dateChips.includes(date) ? 'Otra' : dayLabel(date, today)}
+              {dateChips.includes(date) ? 'Otra' : dayLabel(date, today)}
               <input
                 type="date"
                 value={date}
@@ -599,7 +600,7 @@ export function QuickAddSheet() {
                 onClick={() => setCategoryId(suggestion.id)}
                 className="min-h-10 shrink-0 rounded-xl bg-brand/15 px-2 text-xs text-brand"
               >
-                {suggestion.icon} {suggestion.name}?
+                <span className="inline-flex items-center gap-1"><GlyphInline icon={suggestion.icon} color={suggestion.color} size={14} /> {suggestion.name}?</span>
               </button>
             )}
           </div>
@@ -659,7 +660,7 @@ function AccountChips({
             a.id === selected ? 'bg-brand text-white' : 'bg-surface-2'
           }`}
         >
-          <span aria-hidden="true">{a.icon}</span>
+          <GlyphInline icon={a.icon} color={a.id === selected ? '#ffffff' : a.color} size={16} />
           {a.name}
         </button>
       ))}

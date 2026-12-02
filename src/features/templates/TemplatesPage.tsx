@@ -9,6 +9,8 @@ import type { Template } from '@/domain/types';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { EmptyState, PageHeader } from '@/ui/Page';
 import { haptic, useToast } from '@/ui/Toast';
+import { Glyph } from '@/ui/glyphs';
+import { Pin, PinOff } from 'lucide-react';
 
 export function TemplatesPage() {
   const templates = useTemplates();
@@ -39,7 +41,7 @@ export function TemplatesPage() {
       />
       {templates.length === 0 ? (
         <EmptyState
-          icon="⚡"
+          icon="zap"
           title="Sin plantillas todavía"
           hint="Creá una para lo que cargás seguido (nafta, alquiler, ecografía). También podés crearla desde un movimiento."
         />
@@ -53,7 +55,7 @@ export function TemplatesPage() {
             return (
               <li key={t.id} className="flex items-center gap-2 rounded-2xl border border-app bg-surface p-2 pl-3">
                 <Link to={`/plantillas/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-1">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-2xl">{t.icon}</span>
+                  <Glyph icon={t.icon} size={44} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{t.name}</span>
                     <span className="block truncate text-xs text-muted">
@@ -63,7 +65,7 @@ export function TemplatesPage() {
                     </span>
                     {rule && (
                       <span className="block truncate text-xs text-brand">
-                        🔁 {describeRule(rule)} · {rule.mode === 'auto' ? 'automático' : 'a confirmar'}
+                        {describeRule(rule)} · {rule.mode === 'auto' ? 'automático' : 'a confirmar'}
                         {next ? ` · próxima: ${dayLabel(next, today)}` : ''}
                       </span>
                     )}
@@ -73,9 +75,9 @@ export function TemplatesPage() {
                   type="button"
                   aria-label={t.pinned ? 'Quitar de Inicio' : 'Fijar en Inicio'}
                   onClick={() => void saveTemplate({ ...t, pinned: !t.pinned })}
-                  className={`h-11 w-11 shrink-0 rounded-full text-lg ${t.pinned ? '' : 'opacity-30 grayscale'}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${t.pinned ? 'text-brand' : 'text-muted opacity-50'}`}
                 >
-                  📌
+                  {t.pinned ? <Pin size={20} fill="currentColor" /> : <PinOff size={20} />}
                 </button>
                 <button
                   type="button"
@@ -90,7 +92,7 @@ export function TemplatesPage() {
         </ul>
       )}
       <p className="px-6 py-4 text-center text-xs text-muted">
-        Las fijadas (📌) aparecen en Inicio: un toque abre la carga ya completada; mantener apretado registra directo si tiene
+        Las fijadas (con el pin) aparecen en Inicio: un toque abre la carga ya completada; mantener apretado registra directo si tiene
         monto.
       </p>
     </>

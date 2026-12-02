@@ -229,5 +229,5 @@ function ScopeRows({ rows, currency }: { rows: { id: string; income: number; exp
 
 function useScopeNames() {
   const list = useScopes();
-  return { scopes: new Map(list.map((s) => [s.id, `${s.icon} ${s.name}`])) };
+  return { scopes: new Map(list.map((s) => [s.id, s.name])) };
 }

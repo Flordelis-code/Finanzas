@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAppState } from '@/app/state';
 import { useBalances } from '@/data/balances';
 import { useAccounts, useScopes } from '@/data/hooks';
+import { isDual } from '@/domain/accounts';
 import { totalByCurrency } from '@/domain/balances';
 import { totalIn } from '@/domain/fx';
 import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
@@ -10,6 +11,7 @@ import type { Account, AccountType } from '@/domain/types';
 import { Icon } from '@/ui/Icon';
 import { Money } from '@/ui/Money';
 import { Card, PageHeader } from '@/ui/Page';
+import { Glyph } from '@/ui/glyphs';
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   cash: 'Efectivo',
@@ -66,7 +68,7 @@ export function AccountsPage() {
           onClick={() => openQuickAdd({ type: 'transfer' })}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-surface-2 font-medium"
         >
-          🔁 Transferir entre cuentas
+          Transferir entre cuentas
         </button>
 
         <div className="space-y-2">
@@ -84,16 +86,10 @@ export function AccountsPage() {
 
 function AccountCard({ account: a, ars, usd }: { account: Account; ars: number; usd: number }) {
   const scopes = useScopes();
-  const dual = a.type === 'credit_card';
+  const dual = isDual(a);
   return (
     <Link to={`/cuentas/${a.id}`} className="flex items-center gap-3 rounded-2xl border border-app bg-surface p-3">
-      <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl"
-        style={{ background: `${a.color}22` }}
-        aria-hidden="true"
-      >
-        {a.icon}
-      </span>
+      <Glyph icon={a.icon} color={a.color} size={44} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{a.name}</div>
         <div className="truncate text-xs text-muted">

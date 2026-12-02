@@ -242,7 +242,7 @@ export function mapRows(
     if (!account) return res.errors.push({ row: rowNum, message: 'No hay cuenta' });
 
     const cur = get(r, 'currency').toUpperCase();
-    const currency: Currency = cur.includes('USD') || cur.includes('US$') || cur === 'U$S' ? 'USD' : cur === '' ? (account.type === 'credit_card' ? 'ARS' : account.currency) : 'ARS';
+    const currency: Currency = cur.includes('USD') || cur.includes('US$') || cur === 'U$S' ? 'USD' : cur === '' ? (account.type === 'credit_card' || account.dual_currency ? 'ARS' : account.currency) : 'ARS';
 
     // Categoría: primero la subcategoría (más específica), después la categoría; del tipo correcto.
     const pick = (name: string) => (catsByName.get(normalize(name)) ?? []).find((c) => c.type === type);

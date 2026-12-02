@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getOrCreateStatement, payStatement, type PaymentPart, type StatementView } from '@/data/cards';
 import { useAccounts } from '@/data/hooks';
+import { accepts } from '@/domain/accounts';
 import { impliedRate, usdToArs } from '@/domain/fx';
 import { centsToKeypad, formatMoney, parseAmount } from '@/domain/money';
 import type { Account, Currency, UUID } from '@/domain/types';
@@ -17,16 +18,16 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
   const accounts = useAccounts().filter((a) => a.type !== 'credit_card');
   const quotes = useQuotes();
   const toast = useToast();
-  const arsAccounts = accounts.filter((a) => a.currency === 'ARS');
+  const arsAccounts = accounts.filter((a) => accepts(a, 'ARS'));
   const oficial = quotes.find((q) => q.type === 'oficial')?.sell ?? quotes.find((q) => q.type === 'mep')?.sell ?? 0;
 
   const [arsFrom, setArsFrom] = useState<UUID>(arsAccounts.find((a) => a.type === 'bank')?.id ?? arsAccounts[0]?.id ?? '');
   const [arsAmount, setArsAmount] = useState(centsToKeypad(Math.max(0, s.total.ARS)));
   const [usdFrom, setUsdFrom] = useState<UUID>(
-    accounts.find((a) => a.currency === 'USD')?.id ?? arsAccounts.find((a) => a.type === 'bank')?.id ?? accounts[0]?.id ?? '',
+    accounts.find((a) => accepts(a, 'USD'))?.id ?? arsAccounts.find((a) => a.type === 'bank')?.id ?? accounts[0]?.id ?? '',
   );
   const usdSource = accounts.find((a) => a.id === usdFrom);
-  const usdInPesos = usdSource?.currency === 'ARS';
+  const usdInPesos = !!usdSource && !accepts(usdSource, 'USD');
   const [usdPesos, setUsdPesos] = useState(() => (oficial ? centsToKeypad(usdToArs(Math.max(0, s.total.USD), oficial)) : ''));
   const [saving, setSaving] = useState(false);
 
@@ -104,7 +105,7 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
             <select aria-label="Pagar pesos desde" className={sel} value={arsFrom} onChange={(e) => setArsFrom(e.target.value)}>
               {arsAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  Desde {a.icon} {a.name}
+                  Desde {a.name}
                 </option>
               ))}
             </select>
@@ -124,7 +125,7 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
             <select aria-label="Pagar dólares desde" className={sel} value={usdFrom} onChange={(e) => setUsdFrom(e.target.value)}>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  Desde {a.icon} {a.name} ({a.currency === 'USD' ? 'con dólares' : 'con pesos'})
+                  Desde {a.name} ({accepts(a, 'USD') ? 'con dólares' : 'con pesos'})
                 </option>
               ))}
             </select>

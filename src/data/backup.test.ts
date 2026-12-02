@@ -33,7 +33,7 @@ describe('backup y restauración', () => {
     await restoreBackup(backup);
     expect(await db.transactions.get(tx.id)).toMatchObject({ amount: 123456 });
     expect(await db.transactions.get(other.id)).toBeUndefined();
-    expect(await db.accounts.count()).toBe(6);
+    expect(await db.accounts.count()).toBe(5);
 
     expect(await undoRestore()).toBe(true);
     expect(await db.transactions.get(other.id)).toBeDefined();

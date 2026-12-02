@@ -7,6 +7,7 @@ import { formatMoney } from '@/domain/money';
 import type { Template } from '@/domain/types';
 import { todayISO } from '@/ui/dates';
 import { haptic, useToast } from '@/ui/Toast';
+import { Glyph } from '@/ui/glyphs';
 
 /** Chips de plantillas fijadas: toque = carga precompletada; toque largo = registra directo (si tiene monto). */
 export function TemplateChips() {
@@ -16,7 +17,7 @@ export function TemplateChips() {
   if (pinned.length === 0) {
     return (
       <Link to="/plantillas/nueva" className="block rounded-2xl border border-dashed border-app p-3 text-center text-sm text-muted">
-        ⚡ Creá plantillas para lo que cargás seguido
+        Creá plantillas para lo que cargás seguido
       </Link>
     );
   }
@@ -71,9 +72,7 @@ function Chip({ t, onTap, onLong }: { t: Template; onTap: () => void; onLong: ()
       }}
       className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-app bg-surface px-3 select-none active:scale-[0.97]"
     >
-      <span className="text-2xl" aria-hidden="true">
-        {t.icon}
-      </span>
+      <Glyph icon={t.icon} size={36} />
       <span className="text-left">
         <span className="block text-sm font-medium">{t.name}</span>
         <span className="num block text-xs text-muted">

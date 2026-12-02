@@ -4,6 +4,7 @@ import { useAccounts } from '@/data/hooks';
 import type { Account } from '@/domain/types';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { Money } from '@/ui/Money';
+import { Glyph } from '@/ui/glyphs';
 
 /** Próximo vencimiento de cada tarjeta con su monto (resumen cerrado sin pagar, o el abierto). */
 export function CardDueAlerts() {
@@ -32,14 +33,12 @@ function CardDue({ card }: { card: Account }) {
       to={`/tarjeta/${card.id}`}
       className={`flex items-center gap-3 rounded-2xl border bg-surface p-3 ${overdue ? 'border-rose-500/60' : isClosed ? 'border-amber-500/50' : 'border-app'}`}
     >
-      <span className="text-2xl" aria-hidden="true">
-        {card.icon}
-      </span>
+      <Glyph icon={card.icon} color={card.color} size={40} />
       <span className="min-w-0 flex-1 text-sm">
         <span className="block font-medium">{card.name}</span>
         <span className="block text-xs text-muted">
           {isClosed
-            ? `${overdue ? '⚠️ Venció' : 'Vence'} ${dayLabel(target.due_date, today).toLowerCase()}`
+            ? `${overdue ? 'Venció' : 'Vence'} ${dayLabel(target.due_date, today).toLowerCase()}`
             : `Resumen abierto · cierra ${dayLabel(target.close_date, today).toLowerCase()}`}
         </span>
       </span>

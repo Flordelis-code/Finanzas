@@ -47,7 +47,7 @@ export function CardPage() {
 
   return (
     <>
-      <PageHeader title={`${card.icon} ${card.name}`} back />
+      <PageHeader title={card.name} back />
       <div className="space-y-3 px-4 pb-6">
         <Card className="space-y-1">
           <div className="text-xs text-muted">Deuda total (incluye cuotas futuras)</div>
@@ -140,7 +140,7 @@ function StatementCard({
         <span>
           <span className="block text-xs text-muted">
             {label}
-            {s.paid ? ' · ✅ Pagado' : ''}
+            {s.paid ? ' · Pagado' : ''}
           </span>
           <span className="block font-medium">Resumen {monthLabel(s.period)}</span>
           <span className="block text-xs text-muted">
@@ -181,7 +181,7 @@ function StatementCard({
             <div className="flex flex-wrap gap-2">
               {onPay && !empty && !s.paid && (
                 <button type="button" onClick={onPay} className="min-h-11 flex-1 rounded-xl bg-brand px-3 text-sm font-medium text-white">
-                  💳 Pagar resumen
+                  Pagar resumen
                 </button>
               )}
               {!empty && (
@@ -204,7 +204,7 @@ function StatementCard({
           )}
 
           {s.items.length === 0 ? (
-            <EmptyState icon="🧾" title="Sin consumos en este resumen" />
+            <EmptyState icon="receipt" title="Sin consumos en este resumen" />
           ) : (
             <div className="-mx-4 divide-y divide-[var(--border)] border-y border-app">
               {s.items.map((tx) => (

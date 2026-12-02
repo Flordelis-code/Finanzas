@@ -31,7 +31,7 @@ Vite + React + TS estricto · Tailwind v4 (`@tailwindcss/vite`, tema en `src/ind
 9. Cuotas: `splitEven` → el resto de centavos va a la **cuota 1**. Se generan N movimientos con la fecha de compra.
 10. Balance "por fecha de compra" = por `date`. "Por mes de pago" = **todo** consumo con tarjeta cuenta en el mes de `due_date` de su resumen.
 11. Presupuestos en ARS; gastos USD convertidos con su `fx_rate`.
-12. Cuentas no-tarjeta tienen moneda fija.
+12. Cuentas: moneda fija, salvo tarjetas y cuentas con `dual_currency` (ej. "Efectivo" con pesos y dólares). Usar `isDual`/`currenciesOf`/`accepts` de `src/domain/accounts.ts`, nunca `type === "credit_card"` para decidir monedas. Una cuenta dual puede transferirse a sí misma entre monedas (compra/venta de dólares).
 13. Recurrente mensual día 31 en mes corto → último día del mes. Semana empieza lunes.
 14. Formato: `$ 1.234.567,89` / `US$ 1.234,56` (`formatMoney`).
 
@@ -54,3 +54,7 @@ Vite + React + TS estricto · Tailwind v4 (`@tailwindcss/vite`, tema en `src/ind
 ## Notas de entorno
 - Windows; no hay Python. Node 24, TypeScript 7.
 - `npm audit` reporta vulnerabilidades moderadas en `glob/minimatch` vía `workbox-build` (solo build-time). No usar `audit fix --force` (baja vite-plugin-pwa de versión).
+
+## Íconos
+- Íconos de línea con color (lucide) — **nada de emojis en la UI**. Registro en `src/ui/glyphs.tsx` (`GLYPHS`): en la base se guarda la clave (`'shopping-cart'`), con color sugerido. Componentes: `Glyph` (cuadrado con fondo tenue), `GlyphInline`, `GlyphField` (selector ícono + color).
+- Emojis viejos se traducen con `glyphKey()` y se migraron una vez (`migrateEmojisToGlyphs` en `seed.ts`).

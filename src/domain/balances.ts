@@ -1,3 +1,4 @@
+import { isDual } from './accounts';
 import { assertCents, type Cents } from './money';
 import type { Account, Currency, Transaction, UUID } from './types';
 
@@ -44,7 +45,7 @@ export function computeBalances(accounts: readonly Account[], txs: readonly Tran
   for (const a of accounts) {
     const b = empty();
     b[a.currency] += a.initial_balance;
-    if (a.type === 'credit_card' && a.initial_balance_usd) b.USD += a.initial_balance_usd;
+    if (isDual(a) && a.currency !== 'USD' && a.initial_balance_usd) b.USD += a.initial_balance_usd;
     map.set(a.id, b);
   }
   for (const tx of txs) {

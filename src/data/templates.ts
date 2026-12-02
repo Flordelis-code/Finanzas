@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { v5 as uuidv5 } from 'uuid';
 import type { Cents } from '@/domain/money';
+import { accepts } from '@/domain/accounts';
 import { dueOccurrences } from '@/domain/recurring';
 import type { ISODate, RecurringRule, Template, Transaction, UUID } from '@/domain/types';
 import { currentRate } from '@/fx/quotes';
@@ -36,7 +37,7 @@ export function emptyTemplate(scopeId: UUID): Template {
     scope_id: scopeId,
     note: '',
     default_installments: null,
-    icon: '⚡',
+    icon: 'zap',
     sort_order: Date.now() % 1_000_000_000,
     pinned: true,
   };
@@ -101,7 +102,7 @@ async function txFromTemplate(
   let destCurrency = t.currency;
   if (t.type === 'transfer' && t.dest_account_id) {
     const dest = await db.accounts.get(t.dest_account_id);
-    if (dest && dest.type !== 'credit_card' && dest.currency !== t.currency) return null; // requiere monto destino
+    if (dest && !accepts(dest, t.currency)) return null; // requiere monto destino
   }
   return buildTx(
     {

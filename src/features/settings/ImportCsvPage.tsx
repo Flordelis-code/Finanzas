@@ -133,7 +133,7 @@ export function ImportCsvPage() {
           <>
             <Card className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="truncate font-medium">📄 {fileName}</span>
+                <span className="truncate font-medium">{fileName}</span>
                 <button type="button" onClick={() => setRows([])} className="min-h-10 px-2 text-brand">
                   Cambiar
                 </button>
@@ -209,7 +209,7 @@ export function ImportCsvPage() {
                 <select className={sel} value={defAccount} onChange={(e) => setAccountId(e.target.value)}>
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.icon} {a.name}
+                      {a.name}
                     </option>
                   ))}
                 </select>
@@ -221,7 +221,7 @@ export function ImportCsvPage() {
                     .filter((c) => c.type === 'expense')
                     .map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon} {c.name}
+                        {c.name}
                       </option>
                     ))}
                 </select>
@@ -233,7 +233,7 @@ export function ImportCsvPage() {
                     .filter((c) => c.type === 'income')
                     .map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.icon} {c.name}
+                        {c.name}
                       </option>
                     ))}
                 </select>
@@ -244,7 +244,7 @@ export function ImportCsvPage() {
               <Card className="space-y-2 text-sm">
                 <h2 className="font-medium">Resumen</h2>
                 <ul className="space-y-0.5 text-xs">
-                  <li>✅ {toImport.length} movimientos para importar</li>
+                  <li>{toImport.length} movimientos para importar</li>
                   {result.drafts.some((d) => d.categoryGuessed) && (
                     <li className="text-muted">↳ {result.drafts.filter((d) => d.categoryGuessed).length} sin categoría reconocida → van a la categoría por defecto</li>
                   )}
@@ -256,10 +256,10 @@ export function ImportCsvPage() {
                       </label>
                     </li>
                   )}
-                  {result.skipped.length > 0 && <li className="text-muted">⏭️ {result.skipped.length} filas salteadas (transferencias, ajustes o monto cero)</li>}
+                  {result.skipped.length > 0 && <li className="text-muted">{result.skipped.length} filas salteadas (transferencias, ajustes o monto cero)</li>}
                   {result.errors.length > 0 && (
                     <li className="text-amber-400">
-                      ⚠️ {result.errors.length} filas con errores: {result.errors.slice(0, 3).map((e) => `fila ${e.row}: ${e.message}`).join(' · ')}
+                      {result.errors.length} filas con errores: {result.errors.slice(0, 3).map((e) => `fila ${e.row}: ${e.message}`).join(' · ')}
                     </li>
                   )}
                 </ul>

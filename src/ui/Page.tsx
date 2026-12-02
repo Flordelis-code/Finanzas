@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
+import { Glyph } from './glyphs';
 
 export function PageHeader({ title, back, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const navigate = useNavigate();
@@ -26,12 +27,11 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <section className={`rounded-2xl border border-app bg-surface p-4 ${className}`}>{children}</section>;
 }
 
+/** `icon`: clave de ícono (o un emoji viejo, que se traduce). */
 export function EmptyState({ icon, title, hint }: { icon: string; title: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center gap-2 px-8 py-16 text-center">
-      <div className="text-5xl" aria-hidden="true">
-        {icon}
-      </div>
+      <Glyph icon={icon} size={56} />
       <p className="font-medium">{title}</p>
       {hint && <p className="text-sm text-muted">{hint}</p>}
     </div>

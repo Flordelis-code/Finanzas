@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { accepts } from '@/domain/accounts';
 import type { Cents } from '@/domain/money';
 import type { Account, Currency, FxRate, FxType, Transaction, TxType, UUID } from '@/domain/types';
 import { db } from './db';
@@ -117,7 +118,7 @@ export async function bulkSetAccount(ids: UUID[], target: Account): Promise<Move
       res.skipped.installments++;
       continue;
     }
-    if (target.type !== 'credit_card' && r.currency !== target.currency) {
+    if (!accepts(target, r.currency)) {
       res.skipped.currency++;
       continue;
     }

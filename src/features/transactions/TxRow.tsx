@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { Account, Category, Transaction } from '@/domain/types';
 import { Money } from '@/ui/Money';
+import { Glyph } from '@/ui/glyphs';
 
 interface Props {
   tx: Transaction;
@@ -31,7 +32,8 @@ export function TxRow({ tx, category, account, destAccount, onOpen, onDelete, on
       : tx.type === 'adjustment'
         ? 'Ajuste de saldo'
         : (category?.name ?? 'Sin categoría');
-  const icon = tx.type === 'transfer' ? '🔁' : tx.type === 'adjustment' ? '⚖️' : (category?.icon ?? '❔');
+  const icon = tx.type === 'transfer' ? 'transfer' : tx.type === 'adjustment' ? 'scale' : (category?.icon ?? 'help');
+  const iconColor = tx.type === 'transfer' || tx.type === 'adjustment' ? null : category?.color;
   const subtitle = [
     tx.installment_number ? `Cuota ${tx.installment_number}/${tx.installment_total}` : null,
     tx.note,
@@ -80,8 +82,8 @@ export function TxRow({ tx, category, account, destAccount, onOpen, onDelete, on
     <div className="relative overflow-hidden">
       {onDelete && dx !== 0 && (
         <div className="absolute inset-0 flex items-center justify-between px-5 text-sm font-medium text-white">
-          <span className={`${dx > 0 ? 'opacity-100' : 'opacity-0'}`}>✏️ Editar</span>
-          <span className={`${dx < 0 ? 'opacity-100' : 'opacity-0'}`}>Borrar 🗑️</span>
+          <span className={`${dx > 0 ? 'opacity-100' : 'opacity-0'}`}>Editar</span>
+          <span className={`${dx < 0 ? 'opacity-100' : 'opacity-0'}`}>Borrar</span>
           <div className={`absolute inset-0 -z-10 ${dx < 0 ? 'bg-rose-600' : 'bg-sky-600'}`} />
         </div>
       )}
@@ -111,9 +113,7 @@ export function TxRow({ tx, category, account, destAccount, onOpen, onDelete, on
             {selected ? '✓' : ''}
           </span>
         )}
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xl" aria-hidden="true">
-          {icon}
-        </span>
+        <Glyph icon={icon} color={iconColor} size={40} />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{title}</span>
           {subtitle && <span className="block truncate text-xs text-muted">{subtitle}</span>}

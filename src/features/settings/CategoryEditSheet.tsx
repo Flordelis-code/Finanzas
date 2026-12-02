@@ -3,12 +3,7 @@ import { countUsage, mergeCategories, saveCategory, setArchived } from '@/data/c
 import { useCategories, useScopes } from '@/data/hooks';
 import type { Category } from '@/domain/types';
 import { useToast } from '@/ui/Toast';
-
-const EMOJIS = [
-  '🛒', '🍔', '⛽', '🚌', '🏠', '💡', '🔥', '🚰', '🌐', '📱', '🩺', '💊', '🏋️', '👕', '📺', '🎉', '🎁', '📚', '🧾', '📦',
-  '💉', '🛻', '🩻', '🏛️', '🎓', '💻', '🧳', '🐄', '🐾', '🐕', '🐈', '🚚', '📈', '💰', '☕', '🍺', '✈️', '🚗', '🔧', '🐶',
-];
-const COLORS = ['#f87171', '#fb923c', '#fbbf24', '#34d399', '#22c55e', '#38bdf8', '#60a5fa', '#a78bfa', '#f472b6', '#94a3b8'];
+import { Glyph, GlyphField } from '@/ui/glyphs';
 
 export function CategoryEditSheet({ category, onClose }: { category: Category; onClose: () => void }) {
   const [c, setC] = useState(category);
@@ -69,7 +64,7 @@ export function CategoryEditSheet({ category, onClose }: { category: Category; o
                 .map((t) => (
                   <li key={t.id}>
                     <button type="button" onClick={() => void merge(t)} className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-surface-2 px-2 text-left text-sm">
-                      <span className="text-xl">{t.icon}</span>
+                      <Glyph icon={t.icon} color={t.color} size={32} />
                       <span className="min-w-0">
                         <span className="block truncate">{t.name}</span>
                         <span className="block truncate text-xs text-muted">{scopes.find((s) => s.id === t.scope_id)?.name}</span>
@@ -84,47 +79,14 @@ export function CategoryEditSheet({ category, onClose }: { category: Category; o
           </>
         ) : (
           <>
-            <div className="flex gap-2">
-              <input
-                aria-label="Emoji"
-                value={c.icon}
-                onChange={(e) => setC({ ...c, icon: [...e.target.value].slice(-2).join('') || '' })}
-                className="min-h-11 w-14 rounded-xl border border-app bg-surface-2 text-center text-2xl"
-              />
-              <input className={input} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="Nombre" autoFocus={isNew} />
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {EMOJIS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setC({ ...c, icon: e })}
-                  className={`flex h-10 w-10 items-center justify-center rounded-lg text-xl ${c.icon === e ? 'bg-brand/25 ring-2 ring-brand' : 'bg-surface-2'}`}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Color">
-              {COLORS.map((col) => (
-                <button
-                  key={col}
-                  type="button"
-                  role="radio"
-                  aria-checked={c.color === col}
-                  aria-label={`Color ${col}`}
-                  onClick={() => setC({ ...c, color: col })}
-                  className={`h-9 w-9 rounded-full ${c.color === col ? 'ring-2 ring-white ring-offset-2 ring-offset-[var(--surface)]' : ''}`}
-                  style={{ background: col }}
-                />
-              ))}
-            </div>
+            <input className={input} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="Nombre" autoFocus={isNew} />
+            <GlyphField icon={c.icon} color={c.color} onChange={(icon, color) => setC({ ...c, icon, color })} />
             <label className="block space-y-1 text-sm">
               <span className="text-muted">Ámbito</span>
               <select className={input} value={c.scope_id} onChange={(e) => setC({ ...c, scope_id: e.target.value, parent_id: null })}>
                 {scopes.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.icon} {s.name}
+                    {s.name}
                   </option>
                 ))}
               </select>
@@ -136,7 +98,7 @@ export function CategoryEditSheet({ category, onClose }: { category: Category; o
                   <option value="">— Ninguna (categoría principal) —</option>
                   {parents.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.icon} {p.name}
+                      {p.name}
                     </option>
                   ))}
                 </select>

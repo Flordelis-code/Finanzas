@@ -5,6 +5,7 @@ import { formatMoney, parseAmount } from '@/domain/money';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { Card } from '@/ui/Page';
 import { haptic, useToast } from '@/ui/Toast';
+import { Glyph } from '@/ui/glyphs';
 
 /** Alerta de recurrentes por confirmar. Si la plantilla no tiene monto (ej. la luz), lo pide. */
 export function PendingRecurring() {
@@ -13,7 +14,7 @@ export function PendingRecurring() {
   if (pending.length === 0) return null;
   return (
     <Card className="space-y-2 border-amber-500/40">
-      <h2 className="text-sm font-medium">🔔 Recurrentes por confirmar ({pending.length})</h2>
+      <h2 className="text-sm font-medium">Recurrentes por confirmar ({pending.length})</h2>
       <ul className="space-y-2">
         {pending.slice(0, 5).map((p) => (
           <PendingItem key={`${p.rule.id}-${p.date}`} p={p} today={today} />
@@ -43,9 +44,7 @@ function PendingItem({ p, today }: { p: PendingOccurrence; today: string }) {
   return (
     <li className="space-y-1.5 rounded-xl bg-surface-2 p-2">
       <div className="flex items-center gap-2">
-        <span className="text-xl" aria-hidden="true">
-          {p.template.icon}
-        </span>
+        <Glyph icon={p.template.icon} size={32} />
         <span className="min-w-0 flex-1 truncate text-sm">
           <span className="font-medium">{p.template.name}</span>
           <span className="text-muted">

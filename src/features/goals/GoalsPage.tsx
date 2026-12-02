@@ -15,6 +15,7 @@ import { addMonths, dayLabel, todayISO } from '@/ui/dates';
 import { Money } from '@/ui/Money';
 import { Card, PageHeader } from "@/ui/Page";
 import { useToast } from '@/ui/Toast';
+import { Glyph } from '@/ui/glyphs';
 
 export function GoalsPage() {
   const goals = useGoals();
@@ -55,7 +56,7 @@ export function GoalsPage() {
             onClick={() => setEditing(newGoal('emergency_fund', accounts.filter((a) => a.type === 'investment' || a.currency === 'USD').map((a) => a.id)))}
             className="block w-full rounded-2xl border border-dashed border-app p-4 text-left"
           >
-            <span className="block font-medium">🛟 Crear fondo de emergencia</span>
+            <span className="block font-medium">Crear fondo de emergencia</span>
             <span className="block text-sm text-muted">
               Meta automática: 6 meses de tus gastos personales ({formatMoney(avgPersonal.ARS, 'ARS', { compactDecimals: true })} por mes en promedio).
             </span>
@@ -77,7 +78,7 @@ export function GoalsPage() {
                 <button type="button" onClick={() => setEditing(g)} className="flex w-full items-start justify-between gap-2 text-left">
                   <span>
                     <span className="block font-medium">
-                      {g.kind === 'emergency_fund' ? '🛟 ' : '🎯 '}
+                      {g.kind === 'emergency_fund' ? '' : ''}
                       {g.name}
                     </span>
                     {g.target_date && <span className="block text-xs text-muted">Para el {dayLabel(g.target_date, today).toLowerCase()}</span>}
@@ -95,7 +96,7 @@ export function GoalsPage() {
                   <div className="h-2.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: 'var(--chart-income)' }} />
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted">
-                  <span>{pct}%{pct >= 100 ? ' 🎉 ¡Cumplido!' : ''}</span>
+                  <span>{pct}%{pct >= 100 ? ' ¡Cumplido!' : ''}</span>
                   {covered !== null && (
                     <span className={covered < 3 ? 'text-amber-400' : ''}>
                       Cubre {covered.toLocaleString('es-AR')} {covered === 1 ? 'mes' : 'meses'} de gastos
@@ -168,7 +169,7 @@ function GoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
           {accounts.map((a) => (
             <label key={a.id} className="flex min-h-11 items-center gap-3 rounded-xl px-2 active:bg-surface-2">
               <input type="checkbox" className="h-5 w-5 accent-emerald-500" checked={g.account_ids.includes(a.id)} onChange={() => toggleAccount(a.id)} />
-              <span>{a.icon}</span>
+              <Glyph icon={a.icon} color={a.color} size={28} />
               <span className="flex-1">{a.name}</span>
               <span className="text-xs text-muted">{a.currency}</span>
             </label>

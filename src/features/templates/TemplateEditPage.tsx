@@ -5,13 +5,14 @@ import { useAccounts, useCategories, useScopes, useSettings } from '@/data/hooks
 import { deleteTemplate, emptyRule, emptyTemplate, saveRule, saveTemplate } from '@/data/templates';
 import { softDelete } from '@/data/write';
 import { centsToKeypad, parseAmount } from '@/domain/money';
+import { currenciesOf } from '@/domain/accounts';
 import { describeRule, nextOccurrence } from '@/domain/recurring';
 import type { Currency, RecurringFrequency, RecurringRule, Template } from '@/domain/types';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { Card, PageHeader } from '@/ui/Page';
 import { useToast } from '@/ui/Toast';
+import { GlyphField } from '@/ui/glyphs';
 
-const ICONS = ['⚡', '⛽', '🏠', '💡', '🔥', '📱', '🌐', '🛒', '🩻', '🐄', '🐾', '💉', '🏋️', '📺', '🚚', '💵'];
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -55,7 +56,7 @@ export function TemplateEditPage() {
   const setR = <K extends keyof RecurringRule>(k: K, v: RecurringRule[K]) => rule && setRule({ ...rule, [k]: v });
 
   const account = accounts.find((a) => a.id === t.account_id);
-  const currencies: Currency[] = account?.type === 'credit_card' ? ['ARS', 'USD'] : account ? [account.currency] : ['ARS'];
+  const currencies: Currency[] = currenciesOf(account);
   const amountCents = amount.trim() ? parseAmount(amount) : null;
   const amountValid = amount.trim() === '' || (amountCents !== null && amountCents > 0);
   const cats = categories.filter((c) => c.type === (t.type === 'income' ? 'income' : 'expense'));
@@ -107,18 +108,7 @@ export function TemplateEditPage() {
               <input className={input} value={t.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej: Nafta, Alquiler, Ecografía" />
             </label>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {ICONS.map((i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => set('icon', i)}
-                className={`h-11 w-11 rounded-xl text-xl ${t.icon === i ? 'ring-2 ring-brand' : 'bg-surface-2'}`}
-              >
-                {i}
-              </button>
-            ))}
-          </div>
+          <GlyphField icon={t.icon} color={null} onChange={(icon) => set('icon', icon)} />
           <div className="flex gap-1.5">
             {(
               [
@@ -141,7 +131,7 @@ export function TemplateEditPage() {
             <select className={input} value={t.account_id ?? ''} onChange={(e) => set('account_id', e.target.value || null)}>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.icon} {a.name}
+                  {a.name}
                 </option>
               ))}
             </select>
@@ -177,7 +167,7 @@ export function TemplateEditPage() {
                   .filter((a) => a.id !== t.account_id)
                   .map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.icon} {a.name}
+                      {a.name}
                     </option>
                   ))}
               </select>
@@ -194,7 +184,7 @@ export function TemplateEditPage() {
                       .map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.parent_id ? '↳ ' : ''}
-                          {c.icon} {c.name}
+                          {c.name}
                         </option>
                       ))}
                   </optgroup>
@@ -207,14 +197,14 @@ export function TemplateEditPage() {
             <input className={input} value={t.note} onChange={(e) => set('note', e.target.value)} placeholder="Opcional" />
           </label>
           <label className="flex min-h-11 items-center justify-between text-sm">
-            <span>📌 Fijar en Inicio</span>
+            <span>Fijar en Inicio</span>
             <input type="checkbox" className="h-5 w-5 accent-emerald-500" checked={t.pinned} onChange={(e) => set('pinned', e.target.checked)} />
           </label>
         </Card>
 
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-medium">🔁 Repetir</h2>
+            <h2 className="font-medium">Repetir</h2>
             <input
               type="checkbox"
               aria-label="Repetir"
@@ -280,10 +270,10 @@ export function TemplateEditPage() {
               )}
               <div className="space-y-1.5">
                 <button type="button" className={`w-full text-left ${chip(rule.mode === 'confirm')}`} onClick={() => setR('mode', 'confirm')}>
-                  ✋ Recordarme y confirmar (ideal para montos variables)
+                  Recordarme y confirmar (ideal para montos variables)
                 </button>
                 <button type="button" className={`w-full text-left ${chip(rule.mode === 'auto')}`} onClick={() => setR('mode', 'auto')}>
-                  ⚙️ Registrar automáticamente {!amountCents ? '(necesita monto)' : ''}
+                  Registrar automáticamente {!amountCents ? '(necesita monto)' : ''}
                 </button>
               </div>
               <label className="block space-y-1 text-sm">

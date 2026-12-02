@@ -50,7 +50,7 @@ export function BudgetsPage() {
         )}
 
         {rows && rows.length === 0 && (
-          <EmptyState icon="🎯" title={`Sin presupuestos para ${monthLabel(month).toLowerCase()}`} hint="Agregá uno por categoría o un total por ámbito." />
+          <EmptyState icon="target" title={`Sin presupuestos para ${monthLabel(month).toLowerCase()}`} hint="Agregá uno por categoría o un total por ámbito." />
         )}
         <ul className="space-y-2">
           {rows?.map((r) => (
@@ -86,7 +86,6 @@ function BudgetItem({ row, categories, scopeName, isCurrent }: { row: BudgetRow;
   const [threshold, setThreshold] = useState(String(b.alert_threshold));
   const cat = categories.find((c) => c.id === b.category_id);
   const barColor = s.level === 'over' ? 'var(--chart-expense)' : s.level === 'warn' ? '#f59e0b' : 'var(--chart-income)';
-  const icon = s.level === 'over' ? '⛔' : s.level === 'warn' ? '⚠️' : '';
 
   async function save() {
     const a = parseAmount(amount);
@@ -101,7 +100,7 @@ function BudgetItem({ row, categories, scopeName, isCurrent }: { row: BudgetRow;
       <Card className="space-y-2 !p-3">
         <button type="button" onClick={() => setEditing((v) => !v)} className="flex w-full items-center justify-between gap-2 text-left">
           <span className="min-w-0 truncate font-medium">
-            {cat ? `${cat.icon} ${cat.name}` : `🎯 Total ${scopeName}`}
+            {cat ? cat.name : `Total ${scopeName}`}
           </span>
           <span className="shrink-0 text-sm">
             <Money cents={s.spent} currency="ARS" className="font-semibold" /> <span className="text-muted">/</span>{' '}
@@ -113,7 +112,7 @@ function BudgetItem({ row, categories, scopeName, isCurrent }: { row: BudgetRow;
         </div>
         <div className="flex justify-between text-xs text-muted">
           <span>
-            {icon} {s.pct}% usado · {s.remaining >= 0 ? `quedan ${formatMoney(s.remaining, 'ARS')}` : `excedido ${formatMoney(-s.remaining, 'ARS')}`}
+            {s.pct}% usado · {s.remaining >= 0 ? `quedan ${formatMoney(s.remaining, 'ARS')}` : `excedido ${formatMoney(-s.remaining, 'ARS')}`}
           </span>
           {isCurrent && (
             <span className={s.projectedOver ? 'text-expense' : ''}>
@@ -173,12 +172,12 @@ function AddBudget({ month, onDone, existing }: { month: string; onDone: () => v
         <option value="">Elegí categoría…</option>
         {scopes.map((s) => (
           <optgroup key={s.id} label={s.name}>
-            {!used.has(`scope:${s.id}`) && <option value={`scope:${s.id}`}>🎯 Total {s.name}</option>}
+            {!used.has(`scope:${s.id}`) && <option value={`scope:${s.id}`}>Total {s.name}</option>}
             {categories
               .filter((c) => c.scope_id === s.id && !used.has(c.id))
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
+                  {c.name}
                 </option>
               ))}
           </optgroup>

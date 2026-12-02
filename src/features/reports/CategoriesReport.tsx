@@ -7,6 +7,7 @@ import { Money } from '@/ui/Money';
 import { Card, EmptyState } from '@/ui/Page';
 import { TxRow } from '../transactions/TxRow';
 import type { Period } from './PeriodPicker';
+import { Glyph } from '@/ui/glyphs';
 
 /**
  * Gastos/ingresos por categoría como barras horizontales ordenadas (una sola serie: un color).
@@ -30,7 +31,7 @@ export function CategoriesReport({ period, opts, data }: { period: Period; opts:
 
   const label = (id: string | null) => {
     const c: Category | undefined = id ? catById.get(id) : undefined;
-    return c ? `${c.icon} ${c.name}` : '❔ Sin categoría';
+    return c ? c.name : 'Sin categoría';
   };
 
   return (
@@ -53,7 +54,7 @@ export function CategoriesReport({ period, opts, data }: { period: Period; opts:
       </div>
 
       {slices.length === 0 ? (
-        <EmptyState icon="📊" title="Sin movimientos en este período" />
+        <EmptyState icon="chart-line" title="Sin movimientos en este período" />
       ) : !selected ? (
         <Card className="space-y-1">
           <div className="mb-1 flex items-baseline justify-between text-xs text-muted">
@@ -64,6 +65,7 @@ export function CategoriesReport({ period, opts, data }: { period: Period; opts:
             {slices.map((s) => (
               <li key={s.categoryId ?? '∅'}>
                 <Bar
+                  icon={s.categoryId ? catById.get(s.categoryId) : undefined}
                   label={label(s.categoryId)}
                   value={s.total}
                   max={max}
@@ -82,6 +84,7 @@ export function CategoriesReport({ period, opts, data }: { period: Period; opts:
         </Card>
       ) : (
         <Detail
+          catOf={(id) => (id ? catById.get(id) : undefined)}
           slice={selected}
           label={label}
           sub={sub}
@@ -109,6 +112,7 @@ export function CategoriesReport({ period, opts, data }: { period: Period; opts:
 }
 
 function Bar({
+  icon,
   label,
   value,
   max,
@@ -117,6 +121,7 @@ function Bar({
   type,
   onClick,
 }: {
+  icon?: Category | undefined;
   label: string;
   value: number;
   max: number;
@@ -130,7 +135,10 @@ function Bar({
   return (
     <button type="button" onClick={onClick} className="block w-full rounded-lg py-1.5 text-left active:bg-surface-2" title={`${label}: ${pct}%`}>
       <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-        <span className="truncate">{label}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          {icon && <Glyph icon={icon.icon} color={icon.color} size={24} />}
+          <span className="truncate">{label}</span>
+        </span>
         <span className="shrink-0">
           <Money cents={value} currency={currency} className="font-medium" /> <span className="num text-xs text-muted">{pct}%</span>
         </span>
@@ -146,6 +154,7 @@ function Bar({
 }
 
 function Detail({
+  catOf,
   slice,
   label,
   sub,
@@ -155,6 +164,7 @@ function Detail({
   type,
   renderTxs,
 }: {
+  catOf: (id: string | null) => Category | undefined;
   slice: CategorySlice;
   label: (id: string | null) => string;
   sub: string | null;
@@ -181,7 +191,7 @@ function Detail({
           <ul className="space-y-1 pt-1">
             {slice.children.map((c) => (
               <li key={c.categoryId}>
-                <Bar label={label(c.categoryId)} value={c.total} max={maxChild} total={slice.total} currency={currency} type={type} onClick={() => setSub(c.categoryId)} />
+                <Bar icon={catOf(c.categoryId)} label={label(c.categoryId)} value={c.total} max={maxChild} total={slice.total} currency={currency} type={type} onClick={() => setSub(c.categoryId)} />
               </li>
             ))}
             {direct > 0 && (

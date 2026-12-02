@@ -16,13 +16,13 @@ export function BudgetAlerts() {
   if (alerts.length === 0) return null;
   return (
     <Link to="/presupuestos" className="block space-y-1.5 rounded-2xl border border-amber-500/40 bg-surface p-3">
-      <h2 className="text-sm font-medium">🎯 Presupuestos</h2>
+      <h2 className="text-sm font-medium">Presupuestos</h2>
       {alerts.slice(0, 4).map(({ budget: b, status: s }) => {
         const cat = categories.find((c) => c.id === b.category_id);
-        const name = cat ? `${cat.icon} ${cat.name}` : `Total ${scopes.find((x) => x.id === b.scope_id)?.name ?? ''}`;
+        const name = cat ? cat.name : `Total ${scopes.find((x) => x.id === b.scope_id)?.name ?? ''}`;
         return (
           <div key={b.id} className="flex items-center gap-2 text-sm">
-            <span aria-hidden="true">{s.level === 'over' ? '⛔' : '⚠️'}</span>
+            <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${s.level === 'over' ? 'bg-rose-500' : 'bg-amber-400'}`} />
             <span className="min-w-0 flex-1 truncate">{name}</span>
             <span className="num shrink-0 text-xs text-muted">
               {s.pct}% · {s.level === 'over' ? `+${formatMoney(-s.remaining, 'ARS', { compactDecimals: true })}` : `quedan ${formatMoney(s.remaining, 'ARS', { compactDecimals: true })}`}
