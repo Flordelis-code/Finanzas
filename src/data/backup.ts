@@ -77,7 +77,7 @@ export async function buildCsv(): Promise<string> {
  * Comparte el archivo con el menú del celular (Drive, WhatsApp, mail…). Si el navegador
  * no lo permite, lo descarga. Devuelve 'shared' | 'downloaded' | 'cancelled'.
  */
-export async function shareOrDownload(content: string, fileName: string, mime: string, preferDownload = false): Promise<'shared' | 'downloaded' | 'cancelled'> {
+export async function shareOrDownload(content: string | Blob, fileName: string, mime: string, preferDownload = false): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([content], fileName, { type: mime });
   if (!preferDownload && navigator.canShare?.({ files: [file] })) {
     try {

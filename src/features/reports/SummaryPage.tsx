@@ -5,7 +5,8 @@ import { useScopes } from '@/data/hooks';
 import { useReportData } from '@/data/reports';
 import { formatMoney, type Cents } from '@/domain/money';
 import type { CategorySlice, ReportMode } from '@/domain/reports';
-import { buildPeriodSummary, summaryToCsv, type ScopeSummary } from '@/domain/summary';
+import { buildReportDoc } from '@/domain/reportModel';
+import { buildPeriodSummary, type ScopeSummary } from '@/domain/summary';
 import type { Category, Currency } from '@/domain/types';
 import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
 import { todayISO } from '@/ui/dates';
@@ -16,7 +17,8 @@ import { PeriodPicker, periodFrom, periodLabel, type Period } from './PeriodPick
 
 /**
  * Resumen completo del período, separado por ámbito, con cuentas y detalle.
- * Se imprime / guarda como PDF desde el navegador, o se exporta a Excel (CSV).
+ * Se exporta como PDF o Excel (.xlsx) reales y se comparte con el menú del celular
+ * (en iPhone, imprimir desde una app instalada no funciona; por eso generamos el archivo).
  */
 export function SummaryPage() {
   const [params] = useSearchParams();
@@ -35,6 +37,15 @@ export function SummaryPage() {
     return base;
   });
   const [showDetail, setShowDetail] = useState(true);
+  const [file, setFile] = useState<{ blob: Blob; name: string; mime: string; label: string } | null>(null);
+  const [building, setBuilding] = useState<'pdf' | 'xlsx' | null>(null);
+  // Si cambian los filtros, el archivo armado ya no corresponde.
+  const filterKey = `${period.from}${period.to}${mode}${currency}${showDetail}`;
+  const [lastKey, setLastKey] = useState(filterKey);
+  if (lastKey !== filterKey) {
+    setLastKey(filterKey);
+    setFile(null);
+  }
 
   const summary = useMemo(
     () =>
@@ -54,10 +65,43 @@ export function SummaryPage() {
   const scopeName = (id: string) => scopes.find((s) => s.id === id)?.name ?? '—';
   const m = (c: Cents, cur: Currency = currency) => formatMoney(c, cur);
 
-  async function exportCsv() {
-    const csv = summaryToCsv(summary, { categories: data.categories, accounts: data.accounts });
-    const r = await shareOrDownload(csv, `plata-resumen-${period.from}-a-${period.to}.csv`, 'text/csv');
-    if (r !== 'cancelled') toast('Resumen exportado');
+  /**
+   * Dos pasos: primero se arma el archivo; después "Enviar" lo comparte. En iPhone el menú de
+   * compartir solo se abre si viene directo de un toque, sin esperas en el medio.
+   */
+
+  async function prepare(kind: 'pdf' | 'xlsx') {
+    setBuilding(kind);
+    setFile(null);
+    try {
+      const doc = buildReportDoc(summary, {
+        categories: data.categories,
+        accounts: data.accounts,
+        periodLabel: periodLabel(period),
+        includeDetail: showDetail,
+        ...(quote ? { fxNote: `Cotización de referencia: dólar ${FX_LABEL[fxType]} ${formatMoney(quote.sell, 'ARS')} (${new Date().toLocaleDateString('es-AR')}).` } : {}),
+      });
+      const { docToPdf, docToXlsx } = await import('./exporters');
+      const base = `Resumen ${periodLabel(period)}`.replace(/[^p{L}p{N} -]/gu, '').trim();
+      if (kind === 'pdf') setFile({ blob: await docToPdf(doc), name: `${base}.pdf`, mime: 'application/pdf', label: 'PDF' });
+      else
+        setFile({
+          blob: await docToXlsx(doc),
+          name: `${base}.xlsx`,
+          mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          label: 'Excel',
+        });
+    } catch {
+      toast('No se pudo generar el archivo. Probá de nuevo.');
+    } finally {
+      setBuilding(null);
+    }
+  }
+
+  async function send() {
+    if (!file) return;
+    const r = await shareOrDownload(file.blob, file.name, file.mime);
+    if (r !== 'cancelled') toast(r === 'shared' ? 'Listo' : 'Descargado');
   }
 
   return (
@@ -75,14 +119,34 @@ export function SummaryPage() {
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => window.print()} className="min-h-12 rounded-xl bg-brand font-semibold text-white">
-              Guardar PDF / imprimir
+            <button
+              type="button"
+              disabled={building !== null}
+              onClick={() => void prepare('pdf')}
+              className="min-h-12 rounded-xl bg-surface-2 font-medium disabled:opacity-50"
+            >
+              {building === 'pdf' ? 'Armando PDF…' : 'PDF'}
             </button>
-            <button type="button" onClick={() => void exportCsv()} className="min-h-12 rounded-xl bg-surface-2 font-medium">
-              Exportar a Excel
+            <button
+              type="button"
+              disabled={building !== null}
+              onClick={() => void prepare('xlsx')}
+              className="min-h-12 rounded-xl bg-surface-2 font-medium disabled:opacity-50"
+            >
+              {building === 'xlsx' ? 'Armando Excel…' : 'Excel'}
             </button>
           </div>
-          <p className="text-xs text-muted">Para el PDF: en la ventana de impresión elegí “Guardar como PDF”.</p>
+          {file && (
+            <div className="flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/10 p-2">
+              <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
+              <button type="button" onClick={() => void send()} className="min-h-11 shrink-0 rounded-xl bg-brand px-4 font-semibold text-white">
+                Enviar / guardar
+              </button>
+            </div>
+          )}
+          <p className="text-xs text-muted">
+            Elegí PDF o Excel y después “Enviar / guardar”: se abre el menú del celular para mandarlo por WhatsApp o mail, o guardarlo en Archivos / Drive.
+          </p>
         </div>
       </div>
 

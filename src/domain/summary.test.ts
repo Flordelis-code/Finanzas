@@ -74,3 +74,24 @@ describe('exportar resumen a CSV', () => {
     expect(csv).toContain('2026-12-03;Gasto;Supermercado;;Ualá;;-200000,00;ARS');
   });
 });
+
+describe('documento del resumen (PDF/Excel)', () => {
+  it('solo datos relevantes: sin cuentas sin movimiento ni tablas vacías', async () => {
+    const { buildReportDoc } = await import('./reportModel');
+    const extra = [...accounts, mkAccount({ id: 'vacia', name: 'Cuenta vacía', scope_id: 'per' })];
+    const s = buildPeriodSummary({ txs, accounts: extra, categories, scopes, from: '2026-12-01', to: '2026-12-31', opts });
+    const doc = buildReportDoc(s, { categories, accounts: extra, periodLabel: 'Diciembre 2026', includeDetail: true });
+    expect(doc.sections.map((x) => x.name)).toEqual(['Resumen', 'Personal', 'Veterinaria', 'Movimientos']);
+    const text = JSON.stringify(doc);
+    expect(text).not.toContain('Cuenta vacía');
+    const per = doc.sections[1]!;
+    // Personal no tuvo ingresos: no hay tabla de ingresos.
+    expect(per.tables.map((t) => t.title)).toEqual(['Gastos por categoría', 'Gastos según la cuenta con que se pagaron', 'Cuentas de Personal']);
+    const result = doc.sections[0]!.tables[0]!;
+    expect(result.rows).toEqual([
+      ['Personal', 0, 21000000, -21000000, null],
+      ['Veterinaria', 100000000, 8000000, 92000000, 92],
+    ]);
+    expect(doc.sections[3]!.tables[0]!.rows).toHaveLength(5);
+  });
+});

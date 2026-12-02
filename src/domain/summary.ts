@@ -124,11 +124,10 @@ export function accountPeriods(accounts: readonly Account[], txs: readonly Trans
     }
   }
   // Solo cuentas con algo para mostrar.
-  // Se muestra si tuvo saldo o movimiento; la moneda principal de una cuenta activa siempre.
+  // Solo cuentas con saldo o movimiento en el período.
   return [...stats.values()].filter(
     (s) =>
-      s.opening || s.closing || s.income || s.expense || s.transfersIn || s.transfersOut || s.adjustments ||
-      (!s.account.archived && s.currency === s.account.currency),
+      s.opening || s.closing || s.income || s.expense || s.transfersIn || s.transfersOut || s.adjustments,
   );
 }
 
