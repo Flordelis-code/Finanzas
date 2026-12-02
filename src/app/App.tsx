@@ -8,6 +8,7 @@ import { HomePage } from '@/features/home/HomePage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 // Reportes (con Recharts) se carga aparte para que el arranque sea liviano.
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const SummaryPage = lazy(() => import('@/features/reports/SummaryPage').then((m) => ({ default: m.SummaryPage })));
 import { MorePage } from '@/features/settings/MorePage';
 import { AccountsPage } from '@/features/accounts/AccountsPage';
 import { AccountDetailPage } from '@/features/accounts/AccountDetailPage';
@@ -34,6 +35,7 @@ export function App() {
               <Route index element={<HomePage />} />
               <Route path="movimientos" element={<TransactionsPage />} />
               <Route path="reportes" element={<Suspense fallback={null}><ReportsPage /></Suspense>} />
+              <Route path="reportes/resumen" element={<Suspense fallback={null}><SummaryPage /></Suspense>} />
               <Route path="mas" element={<MorePage />} />
               <Route path="cuentas" element={<AccountsPage />} />
               <Route path="cuentas/nueva" element={<AccountEditPage />} />

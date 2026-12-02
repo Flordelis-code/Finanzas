@@ -119,3 +119,20 @@ main > * { animation: fade-in 0.12s ease-out; }
   outline-offset: 2px;
   border-radius: 8px;
 }
+
+/* ---------- Impresión / PDF del resumen ---------- */
+@media print {
+  @page { margin: 14mm; }
+  :root, .dark {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f4f6; --border: #d1d5db; --text: #111827; --muted: #4b5563;
+    color-scheme: light;
+  }
+  html, body, #root { height: auto; background: #fff !important; }
+  main { overflow: visible !important; padding: 0 !important; }
+  .no-print, nav, [aria-live] { display: none !important; }
+  .report-section { break-inside: avoid-page; border-color: #d1d5db; }
+  .report tr { break-inside: avoid; }
+  .text-income { color: #047857 !important; }
+  .text-expense { color: #b91c1c !important; }
+  * { animation: none !important; }
+}

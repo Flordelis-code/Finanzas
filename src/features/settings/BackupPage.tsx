@@ -148,6 +148,13 @@ export function BackupPage() {
 
         <Card className="space-y-2">
           <h2 className="font-medium">Exportar a Excel</h2>
+          <p className="text-sm text-muted">
+            Para un resumen por ámbito (Personal / Veterinaria) con cuentas, retiros y detalle, usá{' '}
+            <Link to="/reportes/resumen" className="text-brand">
+              Resumen completo
+            </Link>
+            .
+          </p>
           <p className="text-sm text-muted">Todos los movimientos en CSV (separado por “;” y con coma decimal, listo para Excel o Google Sheets).</p>
           <button type="button" disabled={busy} onClick={() => void csv()} className="min-h-11 w-full rounded-xl bg-surface-2 text-sm">
             Exportar movimientos (CSV)

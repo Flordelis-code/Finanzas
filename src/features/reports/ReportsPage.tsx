@@ -11,6 +11,7 @@ import { Money } from '@/ui/Money';
 import { Card, PageHeader } from '@/ui/Page';
 import { ScopeSelector } from '@/ui/ScopeSelector';
 import { CategoriesReport } from './CategoriesReport';
+import { CrossFlows } from './CrossFlows';
 import { EvolutionChart } from './EvolutionChart';
 import { PeriodPicker, periodFrom, previousPeriod, type Period } from './PeriodPicker';
 import { ProjectionReport } from './ProjectionReport';
@@ -183,6 +184,15 @@ function BalanceReport({
           <ScopeRows rows={byScope} currency={opts.currency} />
         </Card>
       )}
+
+      <CrossFlows from={period.from} to={period.to} opts={opts} data={data} />
+
+      <Link
+        to={`/reportes/resumen?desde=${period.from}&hasta=${period.to}&moneda=${opts.currency}&criterio=${opts.mode}`}
+        className="flex min-h-12 items-center justify-center rounded-xl bg-brand font-semibold text-white"
+      >
+        Ver y exportar resumen completo
+      </Link>
 
       <Card>
         <h2 className="mb-2 text-sm font-medium">Gasto mensual promedio</h2>
