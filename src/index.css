@@ -39,21 +39,58 @@
 /* Números alineados (tabulares) para montos */
 @utility num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
 
+/*
+ * Pantalla fija, como una app nativa: sin zoom, sin "rebote" ni desplazamiento de toda la página.
+ * La página no scrollea; solo scrollean por dentro las zonas que lo necesitan (main, hojas, listas).
+ */
 html,
-body,
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation; /* sin zoom por doble toque */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 #root {
   height: 100%;
+  overflow: hidden;
 }
 body {
   background: var(--bg);
   color: var(--text);
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
   font-family: var(--font-sans);
+}
+/* Zonas con scroll: el rebote queda adentro y no arrastra la pantalla entera. */
+.overflow-y-auto {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.overflow-x-auto {
+  overscroll-behavior-x: contain; /* deslizar chips no dispara "volver atrás" */
+}
+/*
+ * iPhone hace zoom automático al tocar un campo con letra menor a 16px.
+ * Con 16px no hay zoom al escribir montos, notas o búsquedas.
+ */
+input,
+select,
+textarea {
+  font-size: 16px !important;
 }
 button {
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+img,
+svg {
+  -webkit-user-drag: none;
 }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 /* Filas de chips con scroll horizontal sin barra visible */
@@ -127,7 +164,7 @@ main > * { animation: fade-in 0.12s ease-out; }
     --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f4f6; --border: #d1d5db; --text: #111827; --muted: #4b5563;
     color-scheme: light;
   }
-  html, body, #root { height: auto; background: #fff !important; }
+  html, body, #root { position: static !important; height: auto; overflow: visible !important; background: #fff !important; }
   main { overflow: visible !important; padding: 0 !important; }
   .no-print, nav, [aria-live] { display: none !important; }
   .report-section { break-inside: avoid-page; border-color: #d1d5db; }

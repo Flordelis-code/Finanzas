@@ -401,7 +401,8 @@ export function QuickAddSheet() {
         {/* 1. Cuenta y fecha */}
         <div className="space-y-1.5 px-3 pt-2">
           <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-xs text-muted">{isTransfer ? 'Desde' : 'Cuenta'}</span>
+            {/* Solo en transferencias hace falta aclarar el origen ("Desde"); en gastos e ingresos los chips se explican solos. */}
+            {isTransfer && <span className="w-12 shrink-0 text-xs text-muted">Desde</span>}
             <AccountChips accounts={accounts} selected={accountId} onPick={pickAccount} />
           </div>
           <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto">

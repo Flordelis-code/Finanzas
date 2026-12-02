@@ -10,6 +10,25 @@ import { todayISO } from './ui/dates';
 
 registerSW({ immediate: true });
 
+// Sin zoom con dos dedos (iPhone ignora a veces user-scalable=no) ni con Ctrl+rueda en la compu.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey) e.preventDefault();
+  },
+  { passive: false },
+);
+
 // Pedimos almacenamiento persistente para que el navegador no borre IndexedDB.
 void navigator.storage?.persist?.();
 
