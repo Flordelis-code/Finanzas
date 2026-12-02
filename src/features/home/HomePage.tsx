@@ -23,6 +23,7 @@ import { PendingRecurring } from './PendingRecurring';
 import { TemplateChips } from './TemplateChips';
 import { CardDueAlerts } from './CardDueAlerts';
 import { BudgetAlerts } from './BudgetAlerts';
+import { BackupReminder } from './BackupReminder';
 
 /**
  * Inicio. Saldos y resumen del mes en vivo. Chips de plantillas, alertas y toggle ARS/USD
@@ -122,6 +123,8 @@ export function HomePage() {
       <CardDueAlerts />
 
       <BudgetAlerts />
+
+      <BackupReminder />
 
       <Card>
         <h2 className="mb-2 text-sm text-muted">{monthLabel(ym)}</h2>

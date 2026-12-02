@@ -17,6 +17,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TemplatesPage } from '@/features/templates/TemplatesPage';
 import { CardPage } from '@/features/cards/CardPage';
 import { BudgetsPage } from '@/features/budgets/BudgetsPage';
+import { BackupPage } from '@/features/settings/BackupPage';
 import { TemplateEditPage } from '@/features/templates/TemplateEditPage';
 
 export function App() {
@@ -36,6 +37,7 @@ export function App() {
               <Route path="cuentas/:id/editar" element={<AccountEditPage />} />
               <Route path="tarjeta/:id" element={<CardPage />} />
               <Route path="presupuestos" element={<BudgetsPage />} />
+              <Route path="backup" element={<BackupPage />} />
               <Route path="categorias" element={<CategoriesPage />} />
               <Route path="ambitos" element={<ScopesPage />} />
               <Route path="configuracion" element={<SettingsPage />} />

@@ -42,8 +42,8 @@ Vite + React + TS estricto · Tailwind v4 (`@tailwindcss/vite`, tema en `src/ind
 4. ✅ Plantillas y recurrentes (`src/domain/recurring.ts`, motor en `src/data/templates.ts`: ids v5 por regla+fecha, `runRecurring` al abrir y al volver a primer plano; modo confirmar pide monto si la plantilla no tiene). Shortcuts del manifest.
 5. ✅ Tarjeta y cuotas (`src/domain/statements.ts`, `src/data/cards.ts`): filas de `card_statements` con id v5 (tarjeta+período) = fechas reales editables; consumos en 1 pago reciben `statement_id` en forma diferida (`assignPendingCharges`); editar fecha/cuenta lo resetea. Pagar resumen = transferencias + `paid_at`.
 6. ✅ Reportes y presupuestos (`src/domain/reports.ts`, `src/domain/budgets.ts`, `src/data/reports.ts` con `buildPayDate` para "mes de pago"). Reportes se cargan aparte (lazy) por Recharts. Colores de gráficos en `--chart-*` (index.css), validados para daltonismo en ambos modos. ABM de categorías (`src/data/categories.ts`: fusionar mueve movimientos, plantillas, cuotas y presupuestos; cambiar de ámbito mueve sus movimientos).
-7. Sync Supabase (migraciones + RLS + LWW + outbox/pull).
-8. Objetivos, backup/import/export, PIN, pulido.
+7. ⏸️ Sync Supabase (migraciones + RLS + LWW + outbox/pull): **pospuesto por decisión de Santiago (2026-12-02)**, usa la app solo en el celular. El outbox se sigue llenando para poder agregarla después sin migrar nada.
+8. Objetivos, backup/import/export, PIN, pulido. ✅ Ya hecho: backup JSON (compartir/descargar), restaurar con deshacer, export CSV, recordatorio semanal en Inicio (`src/domain/backup.ts`, `src/data/backup.ts`). Falta: objetivos, import CSV con mapeo, PIN, pulido.
 
 ## Comandos
 - `npm run dev` — desarrollo (`--host` para probar desde el celu en la misma red; la PWA/SW solo se activa en build).

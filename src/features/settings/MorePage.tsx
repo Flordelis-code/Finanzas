@@ -9,6 +9,7 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/plantillas', label: 'Plantillas', icon: 'template' },
   { to: '/ambitos', label: 'Ámbitos', icon: 'list' },
   { to: '/configuracion', label: 'Configuración y cotizaciones', icon: 'settings' },
+  { to: '/backup', label: 'Backup y exportar', icon: 'template' },
 ];
 
 export function MorePage() {
