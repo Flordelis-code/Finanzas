@@ -56,4 +56,7 @@ button {
   touch-action: manipulation;
 }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+/* Filas de chips con scroll horizontal sin barra visible */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 .pt-safe { padding-top: env(safe-area-inset-top); }

@@ -25,7 +25,7 @@ type QType = QuickAddRequest['type'];
 const TYPES: { id: QType; label: string }[] = [
   { id: 'expense', label: 'Gasto' },
   { id: 'income', label: 'Ingreso' },
-  { id: 'transfer', label: 'Transferencia' },
+  { id: 'transfer', label: 'Transferir' },
 ];
 
 /** Moneda que puede usar una cuenta: las tarjetas son duales. */
@@ -327,7 +327,7 @@ export function QuickAddSheet() {
         role="dialog"
         aria-modal="true"
         aria-label={editing ? 'Editar movimiento' : 'Cargar movimiento'}
-        className="pb-safe mx-auto flex max-h-[100dvh] w-full max-w-lg flex-col rounded-t-3xl border-t border-app bg-surface"
+        className="pb-safe mx-auto flex max-h-[100dvh] w-full max-w-lg flex-col overflow-y-auto rounded-t-3xl border-t border-app bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Encabezado */}
@@ -348,7 +348,7 @@ export function QuickAddSheet() {
                 type="button"
                 aria-selected={type === t.id}
                 onClick={() => changeType(t.id)}
-                className={`min-h-10 flex-1 rounded-full text-sm font-medium ${
+                className={`min-h-10 min-w-0 flex-1 truncate rounded-full px-1 text-sm font-medium ${
                   type === t.id ? 'bg-surface text-app shadow-sm' : 'text-muted'
                 }`}
               >
@@ -356,27 +356,27 @@ export function QuickAddSheet() {
               </button>
             ))}
           </div>
-          {editing && (
-            <>
-              <button type="button" aria-label="Crear plantilla" onClick={() => void onMakeTemplate()} className="h-11 w-11 shrink-0 rounded-full text-lg active:bg-surface-2">
-                ⚡
-              </button>
-              <button type="button" aria-label="Duplicar" onClick={onDuplicate} className="h-11 w-11 shrink-0 rounded-full text-lg active:bg-surface-2">
-                ⧉
-              </button>
-              <button type="button" aria-label="Borrar" onClick={onDelete} className="h-11 w-11 shrink-0 rounded-full text-lg active:bg-surface-2">
-                🗑️
-              </button>
-            </>
-          )}
         </div>
+        {editing && (
+          <div className="flex justify-end gap-1 px-3 pt-1 text-xs">
+            <button type="button" onClick={() => void onMakeTemplate()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3">
+              <span aria-hidden="true">⚡</span> Plantilla
+            </button>
+            <button type="button" onClick={() => void onDuplicate()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3">
+              <span aria-hidden="true">⧉</span> Duplicar
+            </button>
+            <button type="button" onClick={() => void onDelete()} className="flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3 text-expense">
+              <span aria-hidden="true">🗑️</span> Borrar
+            </button>
+          </div>
+        )}
 
         {/* Monto(s) */}
         <div className="px-4 pt-2 pb-1">
           <button
             type="button"
             onClick={() => setActiveField('amount')}
-            className={`num block w-full rounded-xl py-1 text-center text-5xl font-semibold ${tone} ${
+            className={`num block w-full rounded-xl py-0.5 text-center text-[2.75rem] leading-tight font-semibold ${tone} ${
               crossCurrency && activeField === 'amount' ? 'bg-surface-2' : ''
             }`}
             aria-label="Monto"
@@ -475,7 +475,7 @@ export function QuickAddSheet() {
         </div>
 
         {/* Zona scrolleable: categorías o cuentas destino */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-3">
+        <div className="no-scrollbar min-h-[9.5rem] flex-1 overflow-y-auto px-3">
           {!isTransfer ? (
             <div className="grid grid-cols-4 gap-1.5 py-1">
               {gridCats.map((c) => {
@@ -489,7 +489,7 @@ export function QuickAddSheet() {
                       setCategoryId(c.id);
                     }}
                     aria-pressed={active}
-                    className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] leading-tight ${
+                    className={`flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] leading-tight ${
                       active ? 'bg-brand/20 ring-2 ring-brand' : 'bg-surface-2'
                     }`}
                   >
@@ -514,7 +514,7 @@ export function QuickAddSheet() {
 
         {/* Cuotas (tarjeta) */}
         {showInstallments && (
-          <div className="flex items-center gap-1.5 overflow-x-auto px-3 pt-1">
+          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto px-3 pt-1">
             <span className="w-12 shrink-0 text-xs text-muted">Cuotas</span>
             {[1, 3, 6, 12].map((n) => (
               <button
@@ -557,7 +557,7 @@ export function QuickAddSheet() {
             <span className="w-12 shrink-0 text-xs text-muted">{isTransfer ? 'Desde' : 'Cuenta'}</span>
             <AccountChips accounts={accounts} selected={accountId} onPick={pickAccount} />
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto">
             {dateChips.map((d) => (
               <button
                 key={d}
@@ -644,7 +644,7 @@ function AccountChips({
   onPick: (a: Account) => void;
 }) {
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+    <div className="flex gap-1.5 no-scrollbar overflow-x-auto pb-0.5">
       {accounts.map((a) => (
         <button
           key={a.id}

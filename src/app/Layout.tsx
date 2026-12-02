@@ -48,7 +48,7 @@ export function Layout() {
               type="button"
               aria-label="Cargar movimiento"
               onClick={() => openQuickAdd({ type: 'expense' })}
-              className="-mt-6 mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-emerald-900/40 transition active:scale-95"
+              className="-mt-5 mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-emerald-900/40 transition active:scale-95"
             >
               <Icon name="plus" className="h-8 w-8" />
             </button>
@@ -70,11 +70,11 @@ function TabLink({ to, label, icon }: { to: string; label: string; icon: IconNam
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? 'text-brand' : 'text-muted'}`
+        `flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] leading-tight ${isActive ? 'text-brand' : 'text-muted'}`
       }
     >
-      <Icon name={icon} className="h-6 w-6" />
-      {label}
+      <Icon name={icon} className="h-6 w-6 shrink-0" />
+      <span className="max-w-full truncate px-0.5">{label}</span>
     </NavLink>
   );
 }

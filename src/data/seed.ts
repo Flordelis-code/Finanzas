@@ -137,7 +137,8 @@ function account(
 export function buildSeed() {
   const scopes: Scope[] = [
     { ...baseRow(SCOPE_PERSONAL), name: 'Personal', icon: '🙂', color: '#60a5fa', sort_order: 0, archived: false },
-    { ...baseRow(SCOPE_TRABAJO), name: 'Trabajo', icon: '🩺', color: '#f59e0b', sort_order: 1, archived: false },
+    // El id sigue siendo 'scope:trabajo' (estable entre dispositivos); el nombre visible es Veterinaria.
+    { ...baseRow(SCOPE_TRABAJO), name: 'Veterinaria', icon: '🐾', color: '#f59e0b', sort_order: 1, archived: false },
   ];
   const categories: Category[] = [
     ...buildCategories(SCOPE_PERSONAL, 'expense', PERSONAL_EXPENSES, 0),
@@ -169,7 +170,7 @@ const SEEDED_KEY = 'seeded_v1';
 /** Carga los datos iniciales una sola vez por dispositivo. */
 export async function ensureSeed(): Promise<void> {
   const done = await db.kv.get(SEEDED_KEY);
-  if (done) return;
+  if (done) return runSeedMigrations();
   const s = buildSeed();
   await db.transaction('rw', [db.scopes, db.categories, db.accounts, db.settings, db.outbox, db.kv], async () => {
     // Por si ya llegaron filas (p.ej. desde un backup): no pisar lo existente.
@@ -181,4 +182,16 @@ export async function ensureSeed(): Promise<void> {
     }
     await db.kv.put({ key: SEEDED_KEY, value: new Date().toISOString() });
   });
+  await runSeedMigrations();
+}
+
+/** Cambios de nombres en datos ya cargados. Solo tocan lo que el usuario no editó. */
+async function runSeedMigrations(): Promise<void> {
+  const KEY = 'migration_scope_veterinaria_v1';
+  if (await db.kv.get(KEY)) return;
+  const scope = await db.scopes.get(SCOPE_TRABAJO);
+  if (scope && scope.name === 'Trabajo') {
+    await putRows('scopes', [{ ...scope, name: 'Veterinaria', icon: scope.icon === '🩺' ? '🐾' : scope.icon }]);
+  }
+  await db.kv.put({ key: KEY, value: new Date().toISOString() });
 }

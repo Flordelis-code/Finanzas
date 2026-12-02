@@ -36,7 +36,7 @@ export function TemplateChips() {
   }
 
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-1">
       {pinned.map((t) => (
         <Chip key={t.id} t={t} onTap={() => open(t)} onLong={() => void direct(t)} />
       ))}

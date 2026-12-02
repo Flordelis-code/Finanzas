@@ -19,7 +19,7 @@ export function Keypad({ onKey }: { onKey: (k: KeypadKey) => void }) {
             }
           }}
           aria-label={k === 'back' ? 'Borrar (mantener para borrar todo)' : k === ',' ? 'Coma decimal' : k}
-          className="num flex h-13 items-center justify-center rounded-xl bg-surface-2 text-2xl font-medium select-none active:scale-[0.97] active:brightness-125"
+          className="num flex h-12 items-center justify-center rounded-xl bg-surface-2 text-2xl font-medium select-none active:scale-[0.97] active:brightness-125"
         >
           {k === 'back' ? <Icon name="backspace" className="h-6 w-6" /> : k}
         </button>
