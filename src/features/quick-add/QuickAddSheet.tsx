@@ -398,7 +398,119 @@ export function QuickAddSheet() {
           </div>
         )}
 
-        {/* Monto(s) */}
+        {/* 1. Cuenta y fecha */}
+        <div className="space-y-1.5 px-3 pt-2">
+          <div className="flex items-center gap-2">
+            <span className="w-12 shrink-0 text-xs text-muted">{isTransfer ? 'Desde' : 'Cuenta'}</span>
+            <AccountChips accounts={accounts} selected={accountId} onPick={pickAccount} />
+          </div>
+          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto">
+            {dateChips.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDate(d)}
+                aria-pressed={date === d}
+                className={`min-h-9 shrink-0 rounded-full px-3 text-sm ${date === d ? 'bg-brand text-white' : 'bg-surface-2'}`}
+              >
+                {dayLabel(d, today)}
+              </button>
+            ))}
+            <label
+              className={`relative flex min-h-9 shrink-0 items-center rounded-full px-3 text-sm ${
+                dateChips.includes(date) ? 'bg-surface-2' : 'bg-brand text-white'
+              }`}
+            >
+              {dateChips.includes(date) ? 'Otra' : dayLabel(date, today)}
+              <input
+                type="date"
+                value={date}
+                max="2100-12-31"
+                onChange={(e) => e.target.value && setDate(e.target.value)}
+                className="absolute inset-0 opacity-0"
+                aria-label="Elegir fecha"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Cuotas (tarjeta) */}
+        {showInstallments && (
+          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto px-3 pt-1">
+            <span className="w-12 shrink-0 text-xs text-muted">Cuotas</span>
+            {[1, 3, 6, 12].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setInstallments(n)}
+                aria-pressed={installments === n}
+                className={`min-h-9 min-w-11 shrink-0 rounded-full px-3 text-sm ${installments === n ? 'bg-brand text-white' : 'bg-surface-2'}`}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                const v = Number(window.prompt('¿Cuántas cuotas?', String(installments)));
+                if (Number.isInteger(v) && v >= 1 && v <= 60) setInstallments(v);
+              }}
+              aria-pressed={![1, 3, 6, 12].includes(installments)}
+              className={`min-h-9 shrink-0 rounded-full px-3 text-sm ${![1, 3, 6, 12].includes(installments) ? 'bg-brand text-white' : 'bg-surface-2'}`}
+            >
+              {![1, 3, 6, 12].includes(installments) ? installments : 'Otra'}
+            </button>
+            {installments > 1 && amountCents > 0 && (
+              <span className="num shrink-0 text-xs text-muted">
+                {installments} × {formatMoney(splitEven(amountCents, installments)[1] ?? 0, currency)}
+              </span>
+            )}
+          </div>
+        )}
+        {editing?.installment_plan_id && (
+          <p className="px-3 pt-1 text-xs text-muted">
+            Cuota {editing.installment_number} de {editing.installment_total}: los cambios afectan solo esta cuota.
+          </p>
+        )}
+
+        {/* 2. Categorías (o cuenta destino en transferencias) */}
+        <div className="no-scrollbar min-h-[9.5rem] flex-1 overflow-y-auto px-3">
+          {!isTransfer ? (
+            <div className="grid grid-cols-4 gap-1.5 py-1">
+              {gridCats.map((c) => {
+                const active = c.id === categoryId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      haptic(5);
+                      setCategoryId(c.id);
+                    }}
+                    aria-pressed={active}
+                    className={`flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] leading-tight ${
+                      active ? 'bg-brand/20 ring-2 ring-brand' : 'bg-surface-2'
+                    }`}
+                  >
+                    <Glyph icon={c.icon} color={c.color} size={34} />
+                    <span className="line-clamp-2">{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-1">
+              <p className="mb-1 text-xs text-muted">Hacia</p>
+              {/* Una cuenta con pesos y dólares puede ser destino de sí misma: comprar dólares con pesos del mismo Efectivo. */}
+              <AccountChips accounts={accounts.filter((a) => a.id !== accountId || currenciesOf(a).length > 1)} selected={destAccountId} onPick={pickDest} />
+              {destAccount && currenciesOf(destAccount).length > 1 && (
+                <CurrencyToggle value={destCurrency} onChange={setDestCurrency} label="Moneda que se paga" />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Monto, moneda y cotización: pegado al teclado */}
         <div className="px-4 pt-2 pb-1">
           <button
             type="button"
@@ -501,116 +613,8 @@ export function QuickAddSheet() {
           )}
         </div>
 
-        {/* Zona scrolleable: categorías o cuentas destino */}
-        <div className="no-scrollbar min-h-[9.5rem] flex-1 overflow-y-auto px-3">
-          {!isTransfer ? (
-            <div className="grid grid-cols-4 gap-1.5 py-1">
-              {gridCats.map((c) => {
-                const active = c.id === categoryId;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      haptic(5);
-                      setCategoryId(c.id);
-                    }}
-                    aria-pressed={active}
-                    className={`flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] leading-tight ${
-                      active ? 'bg-brand/20 ring-2 ring-brand' : 'bg-surface-2'
-                    }`}
-                  >
-                    <Glyph icon={c.icon} color={c.color} size={34} />
-                    <span className="line-clamp-2">{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="py-1">
-              <p className="mb-1 text-xs text-muted">Hacia</p>
-              {/* Una cuenta con pesos y dólares puede ser destino de sí misma: comprar dólares con pesos del mismo Efectivo. */}
-              <AccountChips accounts={accounts.filter((a) => a.id !== accountId || currenciesOf(a).length > 1)} selected={destAccountId} onPick={pickDest} />
-              {destAccount && currenciesOf(destAccount).length > 1 && (
-                <CurrencyToggle value={destCurrency} onChange={setDestCurrency} label="Moneda que se paga" />
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Cuotas (tarjeta) */}
-        {showInstallments && (
-          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto px-3 pt-1">
-            <span className="w-12 shrink-0 text-xs text-muted">Cuotas</span>
-            {[1, 3, 6, 12].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setInstallments(n)}
-                aria-pressed={installments === n}
-                className={`min-h-9 min-w-11 shrink-0 rounded-full px-3 text-sm ${installments === n ? 'bg-brand text-white' : 'bg-surface-2'}`}
-              >
-                {n}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                const v = Number(window.prompt('¿Cuántas cuotas?', String(installments)));
-                if (Number.isInteger(v) && v >= 1 && v <= 60) setInstallments(v);
-              }}
-              aria-pressed={![1, 3, 6, 12].includes(installments)}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-sm ${![1, 3, 6, 12].includes(installments) ? 'bg-brand text-white' : 'bg-surface-2'}`}
-            >
-              {![1, 3, 6, 12].includes(installments) ? installments : 'Otra'}
-            </button>
-            {installments > 1 && amountCents > 0 && (
-              <span className="num shrink-0 text-xs text-muted">
-                {installments} × {formatMoney(splitEven(amountCents, installments)[1] ?? 0, currency)}
-              </span>
-            )}
-          </div>
-        )}
-        {editing?.installment_plan_id && (
-          <p className="px-3 pt-1 text-xs text-muted">
-            Cuota {editing.installment_number} de {editing.installment_total}: los cambios afectan solo esta cuota.
-          </p>
-        )}
-
-        {/* Cuenta, moneda, fecha, nota */}
-        <div className="space-y-1.5 px-3 pt-1">
-          <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-xs text-muted">{isTransfer ? 'Desde' : 'Cuenta'}</span>
-            <AccountChips accounts={accounts} selected={accountId} onPick={pickAccount} />
-          </div>
-          <div className="flex items-center gap-1.5 no-scrollbar overflow-x-auto">
-            {dateChips.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDate(d)}
-                aria-pressed={date === d}
-                className={`min-h-9 shrink-0 rounded-full px-3 text-sm ${date === d ? 'bg-brand text-white' : 'bg-surface-2'}`}
-              >
-                {dayLabel(d, today)}
-              </button>
-            ))}
-            <label
-              className={`relative flex min-h-9 shrink-0 items-center rounded-full px-3 text-sm ${
-                dateChips.includes(date) ? 'bg-surface-2' : 'bg-brand text-white'
-              }`}
-            >
-              {dateChips.includes(date) ? 'Otra' : dayLabel(date, today)}
-              <input
-                type="date"
-                value={date}
-                max="2100-12-31"
-                onChange={(e) => e.target.value && setDate(e.target.value)}
-                className="absolute inset-0 opacity-0"
-                aria-label="Elegir fecha"
-              />
-            </label>
-          </div>
+        {/* 4. Nota */}
+        <div className="px-3 pt-1">
           <div className="flex items-center gap-2">
             <input
               value={note}
