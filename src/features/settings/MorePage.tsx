@@ -5,11 +5,12 @@ import { Card, PageHeader } from '@/ui/Page';
 const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/cuentas', label: 'Cuentas', icon: 'wallet' },
   { to: '/presupuestos', label: 'Presupuestos', icon: 'chart' },
+  { to: '/objetivos', label: 'Objetivos y fondo de emergencia', icon: 'wallet' },
   { to: '/categorias', label: 'Categorías', icon: 'tag' },
   { to: '/plantillas', label: 'Plantillas', icon: 'template' },
   { to: '/ambitos', label: 'Ámbitos', icon: 'list' },
   { to: '/configuracion', label: 'Configuración y cotizaciones', icon: 'settings' },
-  { to: '/backup', label: 'Backup y exportar', icon: 'template' },
+  { to: '/backup', label: 'Backup, exportar e importar', icon: 'template' },
 ];
 
 export function MorePage() {

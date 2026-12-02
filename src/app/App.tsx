@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './Layout';
 import { AppStateProvider } from './state';
+import { PinLock } from './PinLock';
 import { ToastProvider } from '@/ui/Toast';
 import { HomePage } from '@/features/home/HomePage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
@@ -18,10 +19,13 @@ import { TemplatesPage } from '@/features/templates/TemplatesPage';
 import { CardPage } from '@/features/cards/CardPage';
 import { BudgetsPage } from '@/features/budgets/BudgetsPage';
 import { BackupPage } from '@/features/settings/BackupPage';
+import { GoalsPage } from '@/features/goals/GoalsPage';
+import { ImportCsvPage } from '@/features/settings/ImportCsvPage';
 import { TemplateEditPage } from '@/features/templates/TemplateEditPage';
 
 export function App() {
   return (
+    <PinLock>
     <AppStateProvider>
       <ToastProvider>
         <BrowserRouter>
@@ -38,6 +42,8 @@ export function App() {
               <Route path="tarjeta/:id" element={<CardPage />} />
               <Route path="presupuestos" element={<BudgetsPage />} />
               <Route path="backup" element={<BackupPage />} />
+              <Route path="objetivos" element={<GoalsPage />} />
+              <Route path="importar" element={<ImportCsvPage />} />
               <Route path="categorias" element={<CategoriesPage />} />
               <Route path="ambitos" element={<ScopesPage />} />
               <Route path="configuracion" element={<SettingsPage />} />
@@ -50,5 +56,6 @@ export function App() {
         </BrowserRouter>
       </ToastProvider>
     </AppStateProvider>
+    </PinLock>
   );
 }

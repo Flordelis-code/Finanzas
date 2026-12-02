@@ -1,28 +1,42 @@
 # Plata 💸
 
-Finanzas personales en ARS y USD. PWA instalable, funciona 100 % sin conexión y sincroniza con Supabase en segundo plano.
+Finanzas personales en ARS y USD para usar desde el celular. PWA instalable que funciona 100 % sin conexión: todos los datos viven en el dispositivo (IndexedDB) y se protegen con backups.
 
-> Estado: **fase 6 de 8** (reportes y presupuestos). Ver `CLAUDE.md` para arquitectura y reglas de dinero.
+> Estado: **fases 1–6 y 8 completas.** La fase 7 (sincronización con Supabase) quedó **pospuesta**: la app se usa en un solo celular. Ver `CLAUDE.md` para arquitectura y reglas de dinero.
+
+Producción: https://finanzasveterinarias.vercel.app
+
+## Qué hace
+
+- **Carga rápida** (< 5 s): teclado propio, categorías por frecuencia, cuenta recordada, cuotas con tarjeta, nota con sugerencia de categoría y #tags, deshacer.
+- **Cuentas** en pesos y dólares, transferencias con conversión, ajuste de saldo, tarjeta de crédito con saldo dual, resúmenes, cuotas y "Pagar resumen".
+- **Cotizaciones** de dolarapi.com (venta), con caché sin conexión y carga manual. Cada movimiento guarda su cotización.
+- **Plantillas y recurrentes** (automáticas o a confirmar), chips en Inicio y accesos directos del ícono.
+- **Reportes**: balance por fecha de compra o por mes de pago, categorías con drill-down, evolución de 12 meses en ARS o USD, flujo proyectado, promedios.
+- **Presupuestos** con proyección y alertas; **objetivos** y fondo de emergencia (6 × gasto mensual personal).
+- **Backup** JSON (compartir a Drive/WhatsApp), restaurar con deshacer, exportar CSV, **importar históricos** desde CSV con cotización histórica de cada fecha, **PIN** opcional.
+
+## Cuidar los datos (importante)
+
+Los datos están solo en el celular. Si se pierde el celu o se borran los datos de Chrome, se pierden.
+- Hacé un backup seguido: **Más → Backup, exportar e importar → Hacer backup y compartir → Drive**. La app te recuerda si pasó más de una semana.
+- Para pasar a un celular nuevo: instalar la app, **Restaurar** el último backup.
+- El PIN no se puede recuperar: si lo olvidás, borrar los datos del sitio en Chrome y restaurar el backup.
 
 ## Desarrollo local
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173 (y en la red local con --host)
-npm test           # tests de la lógica de dinero
+npm test           # tests de la lógica de dinero (Vitest)
 npm run build && npm run preview   # probar la PWA y el modo offline
 ```
 
-## Deploy en Vercel (necesario para instalar en el celular: la PWA requiere HTTPS)
+## Deploy en Vercel
 
-1. Crear un repo en GitHub y subir el proyecto:
-   ```bash
-   git remote add origin https://github.com/<tu-usuario>/plata.git
-   git push -u origin main
-   ```
-2. En vercel.com → **Add New → Project** → importar el repo. Framework: **Vite** (se detecta solo). Build: `npm run build`, output: `dist`.
-3. Variables de entorno (recién hacen falta en la fase 7): `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
-4. Cada push a `main` despliega solo.
+El repo está conectado a Vercel: **cada push a `main` se publica solo** (Framework Vite, build `npm run build`, salida `dist`, configurado en `vercel.json`).
+
+Para un proyecto nuevo: subir el repo a GitHub → vercel.com → **Add New → Project** → importar el repo → Deploy. La PWA necesita HTTPS, por eso se instala desde la URL de Vercel.
 
 ## Instalar la PWA en Android
 
@@ -30,10 +44,11 @@ npm run build && npm run preview   # probar la PWA y el modo offline
 2. Menú ⋮ → **Instalar app** (o "Agregar a pantalla principal").
 3. Abrila una vez con conexión para que guarde todo. Después funciona en modo avión.
 4. Mantené presionado el ícono para ver los accesos directos: *Nuevo gasto*, *Nuevo ingreso*, *Plantillas*.
+5. Las actualizaciones llegan solas la próxima vez que abrís la app con señal (si no, cerrala del todo y volvé a abrirla).
 
-## Supabase (fase 7)
+## Supabase (pospuesto)
 
-Los pasos detallados (crear proyecto, correr migraciones de `supabase/migrations/`, configurar Auth con magic link y Google) se completan en la fase 7.
+Solo hace falta para usar la app en más de un dispositivo o tener copia automática en la nube. La app ya encola cada cambio (`outbox`) para poder agregar la sincronización después sin migrar datos. Cuando se retome: crear el proyecto en supabase.com, correr las migraciones de `supabase/migrations/` (tablas con `bigint` en centavos, RLS `user_id = auth.uid()`, triggers de last-write-wins), configurar Auth (magic link / Google) y cargar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en Vercel (ver `.env.example`).
 
 ## Ideas para después (no implementadas)
 
@@ -41,4 +56,4 @@ Los pasos detallados (crear proyecto, correr migraciones de `supabase/migrations
 - Importar el resumen de la tarjeta en PDF.
 - Ajuste por inflación (IPC) como alternativa a la vista en USD.
 - Seguimiento de inversiones con valuación (FCI, CEDEARs).
-- Facturación y cobros pendientes de clientes del ámbito Trabajo.
+- Facturación y cobros pendientes de clientes del ámbito Veterinaria.

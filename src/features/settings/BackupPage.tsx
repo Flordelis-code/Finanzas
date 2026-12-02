@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -151,6 +152,14 @@ export function BackupPage() {
           <button type="button" disabled={busy} onClick={() => void csv()} className="min-h-11 w-full rounded-xl bg-surface-2 text-sm">
             Exportar movimientos (CSV)
           </button>
+        </Card>
+
+        <Card className="space-y-2">
+          <h2 className="font-medium">📥 Importar históricos</h2>
+          <p className="text-sm text-muted">Traé movimientos viejos desde un CSV (Excel, Google Sheets u otra app), eligiendo qué es cada columna.</p>
+          <Link to="/importar" className="flex min-h-11 w-full items-center justify-center rounded-xl bg-surface-2 text-sm">
+            Importar desde CSV
+          </Link>
         </Card>
       </div>
     </>

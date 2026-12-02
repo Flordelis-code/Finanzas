@@ -12,7 +12,7 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function Layout() {
-  const { openQuickAdd, quickAdd } = useAppState();
+  const { openQuickAdd, quickAdd, closeQuickAdd } = useAppState();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +25,14 @@ export function Layout() {
       navigate(location.pathname, { replace: true });
     }
   }, [params, openQuickAdd, navigate, location.pathname]);
+
+  // Escape cierra la carga rápida (teclado físico / accesibilidad).
+  useEffect(() => {
+    if (!quickAdd) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeQuickAdd();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickAdd, closeQuickAdd]);
 
   const left = TABS.slice(0, 2);
   const right = TABS.slice(2);

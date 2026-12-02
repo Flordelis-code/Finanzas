@@ -10,6 +10,7 @@ import { FX_LABEL, QUOTE_TYPES, refreshQuotes, setManualQuote, useQuotes, type Q
 import { Card, PageHeader } from '@/ui/Page';
 import { useOnline } from '@/ui/SyncBadge';
 import { useToast } from '@/ui/Toast';
+import { PinSettings } from './PinSettings';
 
 function Segmented<T extends string>({
   value,
@@ -209,6 +210,8 @@ export function SettingsPage() {
             />
           </div>
         </Card>
+
+        <PinSettings />
       </div>
     </>
   );
