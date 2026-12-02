@@ -5,7 +5,7 @@ import { useScopes } from '@/data/hooks';
 import { useReportData } from '@/data/reports';
 import { formatMoney, type Cents } from '@/domain/money';
 import type { CategorySlice, ReportMode } from '@/domain/reports';
-import { buildReportDoc } from '@/domain/reportModel';
+import { buildReportDoc, safeFileName } from '@/domain/reportModel';
 import { buildPeriodSummary, type ScopeSummary } from '@/domain/summary';
 import type { Category, Currency } from '@/domain/types';
 import { FX_LABEL, useDefaultQuote } from '@/fx/quotes';
@@ -82,12 +82,12 @@ export function SummaryPage() {
         ...(quote ? { fxNote: `Cotización de referencia: dólar ${FX_LABEL[fxType]} ${formatMoney(quote.sell, 'ARS')} (${new Date().toLocaleDateString('es-AR')}).` } : {}),
       });
       const { docToPdf, docToXlsx } = await import('./exporters');
-      const base = `Resumen ${periodLabel(period)}`.replace(/[^p{L}p{N} -]/gu, '').trim();
-      if (kind === 'pdf') setFile({ blob: await docToPdf(doc), name: `${base}.pdf`, mime: 'application/pdf', label: 'PDF' });
+      const title = `Resumen ${periodLabel(period)}`;
+      if (kind === 'pdf') setFile({ blob: await docToPdf(doc), name: safeFileName(title, 'pdf'), mime: 'application/pdf', label: 'PDF' });
       else
         setFile({
           blob: await docToXlsx(doc),
-          name: `${base}.xlsx`,
+          name: safeFileName(title, 'xlsx'),
           mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           label: 'Excel',
         });

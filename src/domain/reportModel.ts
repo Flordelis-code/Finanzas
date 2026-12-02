@@ -249,3 +249,16 @@ function fmtShort(c: Cents, cur: Currency): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${neg ? '-' : ''}${cur === 'USD' ? 'US$' : '$'} ${int}`;
 }
+
+/**
+ * Nombre de archivo seguro y legible en cualquier sistema (iPhone, WhatsApp, Windows):
+ * sin tildes ni símbolos, palabras separadas por guiones. Nunca vacío.
+ */
+export function safeFileName(text: string, ext: string): string {
+  const base = text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${base || 'Plata'}.${ext}`;
+}

@@ -95,3 +95,13 @@ describe('documento del resumen (PDF/Excel)', () => {
     expect(doc.sections[3]!.tables[0]!.rows).toHaveLength(5);
   });
 });
+
+describe('nombre del archivo exportado', () => {
+  it('conserva el texto, sin tildes ni símbolos, y nunca queda vacío', async () => {
+    const { safeFileName } = await import('./reportModel');
+    expect(safeFileName('Resumen Diciembre 2026', 'pdf')).toBe('Resumen-Diciembre-2026.pdf');
+    expect(safeFileName('Resumen 4º trimestre 2026', 'xlsx')).toBe('Resumen-4-trimestre-2026.xlsx');
+    expect(safeFileName('Resumen 1 dic 26 – 15 dic 26', 'pdf')).toBe('Resumen-1-dic-26-15-dic-26.pdf');
+    expect(safeFileName('', 'pdf')).toBe('Plata.pdf');
+  });
+});

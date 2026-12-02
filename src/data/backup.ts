@@ -81,7 +81,7 @@ export async function shareOrDownload(content: string | Blob, fileName: string, 
   const file = new File([content], fileName, { type: mime });
   if (!preferDownload && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: fileName });
+      await navigator.share({ files: [file] });
       return 'shared';
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') return 'cancelled';
