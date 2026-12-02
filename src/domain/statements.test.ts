@@ -78,3 +78,14 @@ describe('total del resumen', () => {
     expect(t).toEqual({ ARS: 7500, USD: 999 });
   });
 });
+
+describe('estado de pago del resumen', () => {
+  it('sin pagar, parcial, pagado y marcado a mano', async () => {
+    const { paymentStatus } = await import('./statements');
+    const total = { ARS: 1000, USD: 50 };
+    expect(paymentStatus(total, { ARS: 0, USD: 0 }, false).status).toBe('unpaid');
+    expect(paymentStatus(total, { ARS: 1000, USD: 0 }, false)).toEqual({ status: 'partial', remaining: { ARS: 0, USD: 50 } });
+    expect(paymentStatus(total, { ARS: 1200, USD: 50 }, false)).toEqual({ status: 'paid', remaining: { ARS: 0, USD: 0 } });
+    expect(paymentStatus(total, { ARS: 0, USD: 0 }, true).status).toBe('paid');
+  });
+});

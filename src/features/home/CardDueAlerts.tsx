@@ -27,6 +27,8 @@ function CardDue({ card }: { card: Account }) {
   const target = closed[closed.length - 1] ?? data.list.find((s) => s.period === data.current);
   if (!target || !has(target.total) || target.paid) return null;
   const isClosed = target.period < data.current;
+  // Si ya pagaste una parte, se muestra lo que falta.
+  const amount = target.status === 'partial' ? target.remaining : target.total;
   const overdue = isClosed && target.due_date < today;
   return (
     <Link
@@ -43,8 +45,9 @@ function CardDue({ card }: { card: Account }) {
         </span>
       </span>
       <span className="text-right">
-        {(target.total.ARS !== 0 || target.total.USD === 0) && <Money cents={target.total.ARS} currency="ARS" className="block font-semibold" />}
-        {target.total.USD > 0 && <Money cents={target.total.USD} currency="USD" className="block text-xs" />}
+        {(amount.ARS !== 0 || amount.USD === 0) && <Money cents={amount.ARS} currency="ARS" className="block font-semibold" />}
+        {amount.USD > 0 && <Money cents={amount.USD} currency="USD" className="block text-xs" />}
+        {target.status === 'partial' && <span className="block text-[10px] text-amber-400">falta pagar</span>}
       </span>
     </Link>
   );

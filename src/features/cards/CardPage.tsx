@@ -6,6 +6,7 @@ import {
   assignPendingCharges, getOrCreateStatement, markStatementPaid, updateStatementDates, useCardStatements, type StatementView,
 } from '@/data/cards';
 import { useAccounts, useCategories } from '@/data/hooks';
+import { formatMoney } from '@/domain/money';
 import type { Account } from '@/domain/types';
 import { dayLabel, monthLabel, shortDate, todayISO } from '@/ui/dates';
 import { Money } from '@/ui/Money';
@@ -140,7 +141,7 @@ function StatementCard({
         <span>
           <span className="block text-xs text-muted">
             {label}
-            {s.paid ? ' · Pagado' : ''}
+            {s.status === 'paid' ? ' · Pagado' : s.status === 'partial' ? ' · Pagado parcialmente' : ''}
           </span>
           <span className="block font-medium">Resumen {monthLabel(s.period)}</span>
           <span className="block text-xs text-muted">
@@ -153,6 +154,12 @@ function StatementCard({
         </span>
       </button>
 
+      {s.status === 'partial' && (
+        <p className="rounded-lg bg-amber-500/10 px-2 py-1.5 text-xs text-amber-400">
+          Pagaste {[s.paidAmounts.ARS ? formatMoney(s.paidAmounts.ARS, 'ARS') : '', s.paidAmounts.USD ? formatMoney(s.paidAmounts.USD, 'USD') : ''].filter(Boolean).join(' + ')} · faltan{' '}
+          {[s.remaining.ARS ? formatMoney(s.remaining.ARS, 'ARS') : '', s.remaining.USD ? formatMoney(s.remaining.USD, 'USD') : ''].filter(Boolean).join(' + ')}
+        </p>
+      )}
       {!collapsed && (
         <>
           {editing ? (

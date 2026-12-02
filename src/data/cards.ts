@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { v5 as uuidv5 } from 'uuid';
 import type { Cents } from '@/domain/money';
 import {
-  addPeriods, isCardCharge, periodFor, planInstallments, statementDates, statementTotal,
-  type Period, type StatementOverrides,
+  addPeriods, isCardCharge, paymentStatus, periodFor, planInstallments, statementDates, statementTotal,
+  type PaymentStatus, type Period, type StatementOverrides,
 } from '@/domain/statements';
 import { shiftDate } from '@/domain/suggest';
 import type { Account, CardStatement, Currency, InstallmentPlan, Transaction, UUID } from '@/domain/types';
@@ -140,7 +140,7 @@ export async function updateStatementDates(card: Account, st: CardStatement, clo
 }
 
 export async function markStatementPaid(st: CardStatement, paid: boolean): Promise<void> {
-  await putRow('card_statements', { ...st, paid_at: paid ? nowISO() : null });
+  await putRow('card_statements', { ...st, paid_at: paid ? nowISO() : null, ...(paid ? {} : { paid_ars: 0, paid_usd: 0 }) });
 }
 
 export interface PaymentPart {
@@ -153,7 +153,13 @@ export interface PaymentPart {
 }
 
 /** "Pagar resumen": una transferencia por moneda desde la(s) cuenta(s) elegida(s), y lo marca pagado. */
-export async function payStatement(card: Account, st: CardStatement, parts: PaymentPart[], date: string): Promise<UUID[]> {
+export async function payStatement(
+  card: Account,
+  st: CardStatement,
+  parts: PaymentPart[],
+  date: string,
+  total: Record<Currency, Cents>,
+): Promise<UUID[]> {
   const txs = parts
     .filter((p) => p.amount > 0 && p.dest_amount > 0)
     .map((p) =>
@@ -174,7 +180,13 @@ export async function payStatement(card: Account, st: CardStatement, parts: Paym
       }),
     );
   await putRows('transactions', txs);
-  await putRow('card_statements', { ...st, paid_at: nowISO() });
+  // Acumula lo pagado; queda "pagado" solo si cubre el total (si no, "pagado parcialmente").
+  const paid = {
+    ARS: (st.paid_ars ?? 0) + parts.filter((p) => p.currency === 'ARS').reduce((a, p) => a + p.dest_amount, 0),
+    USD: (st.paid_usd ?? 0) + parts.filter((p) => p.currency === 'USD').reduce((a, p) => a + p.dest_amount, 0),
+  };
+  const { status } = paymentStatus(total, paid, false);
+  await putRow('card_statements', { ...st, paid_ars: paid.ARS, paid_usd: paid.USD, paid_at: status === 'paid' ? nowISO() : null });
   return txs.map((t) => t.id);
 }
 
@@ -188,6 +200,9 @@ export interface StatementView {
   items: Transaction[];
   total: Record<Currency, Cents>;
   paid: boolean;
+  status: PaymentStatus;
+  paidAmounts: Record<Currency, Cents>;
+  remaining: Record<Currency, Cents>;
 }
 
 /**
@@ -217,7 +232,10 @@ export function useCardStatements(card: Account | undefined, today: string): { l
       const d = statementDates(p, closingOf(card), dueOf(card), ov);
       const items = (groups.get(p) ?? []).sort((a, b) => b.date.localeCompare(a.date));
       const row = byPeriod.get(p);
-      return { period: p, row, ...d, items, total: statementTotal(items), paid: !!row?.paid_at };
+      const total = statementTotal(items);
+      const paidAmounts = { ARS: row?.paid_ars ?? 0, USD: row?.paid_usd ?? 0 };
+      const ps = paymentStatus(total, paidAmounts, !!row?.paid_at);
+      return { period: p, row, ...d, items, total, paid: ps.status === 'paid', status: ps.status, paidAmounts, remaining: ps.remaining };
     });
     return { list, current };
   }, [card?.id, card?.closing_day, card?.due_day, today]);

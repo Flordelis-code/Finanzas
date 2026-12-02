@@ -102,3 +102,22 @@ export function statementTotal(items: readonly Transaction[]): Record<Currency, 
 /** ¿Es un consumo/devolución que va en el resumen de la tarjeta? */
 export const isCardCharge = (tx: Transaction, cardId: string): boolean =>
   !tx.deleted_at && tx.account_id === cardId && (tx.type === 'expense' || tx.type === 'income');
+
+export type PaymentStatus = 'unpaid' | 'partial' | 'paid';
+
+/**
+ * Estado de pago de un resumen. Pagado = cubre el total en ambas monedas (o se marcó a mano).
+ * Parcial = se pagó algo pero falta. `remaining` nunca es negativo.
+ */
+export function paymentStatus(
+  total: Record<Currency, Cents>,
+  paid: Record<Currency, Cents>,
+  markedPaid: boolean,
+): { status: PaymentStatus; remaining: Record<Currency, Cents> } {
+  const remaining = { ARS: Math.max(0, total.ARS - paid.ARS), USD: Math.max(0, total.USD - paid.USD) };
+  if (markedPaid) return { status: 'paid', remaining: { ARS: 0, USD: 0 } };
+  const owes = total.ARS > 0 || total.USD > 0;
+  if (owes && remaining.ARS === 0 && remaining.USD === 0) return { status: 'paid', remaining };
+  if (paid.ARS > 0 || paid.USD > 0) return { status: 'partial', remaining };
+  return { status: 'unpaid', remaining };
+}

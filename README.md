@@ -18,10 +18,14 @@ Producción: https://finanzasveterinarias.vercel.app
 
 ## Cuidar los datos (importante)
 
-Los datos están solo en el celular. Si se pierde el celu o se borran los datos de Chrome, se pierden.
-- Hacé un backup seguido: **Más → Backup, exportar e importar → Hacer backup y compartir → Drive**. La app te recuerda si pasó más de una semana.
-- Para pasar a un celular nuevo: instalar la app, **Restaurar** el último backup.
-- El PIN no se puede recuperar: si lo olvidás, borrar los datos del sitio en Chrome y restaurar el backup.
+Los datos están solo en el celular. Si se pierde el celu, se borra la app o se borran los datos del navegador, se pierden.
+- Hacé un backup seguido: **Más → Backup, exportar e importar → Hacer backup y compartir**.
+  - **iPhone:** elegí **"Guardar en Archivos" → iCloud Drive** (carpeta "Plata"). Queda en la nube solo.
+  - **Android:** elegí **Drive**.
+  - La app te recuerda en Inicio si pasó más de una semana sin backup.
+- **iPhone:** si borrás el ícono de la pantalla de inicio, se borran también sus datos. Hacé backup antes.
+- Para pasar a un celular nuevo: instalar la app y **Restaurar** el último backup (desde Archivos / Drive).
+- El PIN no se puede recuperar: si lo olvidás, borrar la app (o los datos del sitio) y restaurar el backup.
 
 ## Desarrollo local
 
@@ -38,7 +42,20 @@ El repo está conectado a Vercel: **cada push a `main` se publica solo** (Framew
 
 Para un proyecto nuevo: subir el repo a GitHub → vercel.com → **Add New → Project** → importar el repo → Deploy. La PWA necesita HTTPS, por eso se instala desde la URL de Vercel.
 
-## Instalar la PWA en Android
+## Instalar en iPhone
+
+1. Abrí la URL de Vercel en **Safari** (en iPhone tiene que ser Safari).
+2. Tocá el botón **Compartir** (el cuadrado con la flecha) → **Agregar a inicio** → **Agregar**.
+3. Abrila desde el ícono una vez con conexión para que guarde todo. Después funciona en modo avión.
+4. Las actualizaciones llegan solas al abrirla con señal; si no cambia, cerrala del todo (deslizar hacia arriba) y volvé a abrirla.
+
+**Limitaciones de Apple para apps web** (no son errores de la app):
+- No hay accesos directos al mantener apretado el ícono: usá los chips de plantillas en Inicio.
+- No vibra al guardar (el aviso con "Deshacer" sí aparece).
+- Las recurrentes se generan/avisan al abrir la app (no hay notificaciones push sin un servidor).
+- Para exportar PDF/Excel: tocá **PDF** o **Excel** y después **Enviar / guardar** (abre el menú de compartir del iPhone).
+
+## Instalar en Android
 
 1. Abrí la URL de Vercel en **Chrome**.
 2. Menú ⋮ → **Instalar app** (o "Agregar a pantalla principal").

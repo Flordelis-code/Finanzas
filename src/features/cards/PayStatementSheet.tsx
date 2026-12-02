@@ -22,27 +22,27 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
   const oficial = quotes.find((q) => q.type === 'oficial')?.sell ?? quotes.find((q) => q.type === 'mep')?.sell ?? 0;
 
   const [arsFrom, setArsFrom] = useState<UUID>(arsAccounts.find((a) => a.type === 'bank')?.id ?? arsAccounts[0]?.id ?? '');
-  const [arsAmount, setArsAmount] = useState(centsToKeypad(Math.max(0, s.total.ARS)));
+  const [arsAmount, setArsAmount] = useState(centsToKeypad(Math.max(0, s.remaining.ARS)));
   const [usdFrom, setUsdFrom] = useState<UUID>(
     accounts.find((a) => accepts(a, 'USD'))?.id ?? arsAccounts.find((a) => a.type === 'bank')?.id ?? accounts[0]?.id ?? '',
   );
   const usdSource = accounts.find((a) => a.id === usdFrom);
   const usdInPesos = !!usdSource && !accepts(usdSource, 'USD');
-  const [usdPesos, setUsdPesos] = useState(() => (oficial ? centsToKeypad(usdToArs(Math.max(0, s.total.USD), oficial)) : ''));
+  const [usdPesos, setUsdPesos] = useState(() => (oficial ? centsToKeypad(usdToArs(Math.max(0, s.remaining.USD), oficial)) : ''));
   const [saving, setSaving] = useState(false);
 
   // Las cotizaciones se leen de la base en forma asíncrona: completar el estimado cuando llegan.
   useEffect(() => {
-    if (usdInPesos && usdPesos === '' && oficial && s.total.USD > 0) setUsdPesos(centsToKeypad(usdToArs(s.total.USD, oficial)));
-  }, [usdInPesos, usdPesos, oficial, s.total.USD]);
+    if (usdInPesos && usdPesos === '' && oficial && s.remaining.USD > 0) setUsdPesos(centsToKeypad(usdToArs(s.remaining.USD, oficial)));
+  }, [usdInPesos, usdPesos, oficial, s.remaining.USD]);
 
   const parts = useMemo<PaymentPart[]>(() => {
     const out: PaymentPart[] = [];
     const ars = parseAmount(arsAmount);
-    if (s.total.ARS > 0 && ars && ars > 0 && arsFrom) {
+    if (s.remaining.ARS > 0 && ars && ars > 0 && arsFrom) {
       out.push({ currency: 'ARS', from_account_id: arsFrom, from_currency: 'ARS', amount: ars, dest_amount: ars, fx_rate: oficial || 1 });
     }
-    if (s.total.USD > 0 && usdSource) {
+    if (s.remaining.USD > 0 && usdSource) {
       if (usdInPesos) {
         const pesos = parseAmount(usdPesos);
         if (pesos && pesos > 0) {
@@ -51,8 +51,8 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
             from_account_id: usdSource.id,
             from_currency: 'ARS',
             amount: pesos,
-            dest_amount: s.total.USD,
-            fx_rate: impliedRate(pesos, s.total.USD) ?? oficial,
+            dest_amount: s.remaining.USD,
+            fx_rate: impliedRate(pesos, s.remaining.USD) ?? oficial,
           });
         }
       } else {
@@ -60,21 +60,21 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
           currency: 'USD',
           from_account_id: usdSource.id,
           from_currency: 'USD' as Currency,
-          amount: s.total.USD,
-          dest_amount: s.total.USD,
+          amount: s.remaining.USD,
+          dest_amount: s.remaining.USD,
           fx_rate: oficial || 1,
         });
       }
     }
     return out;
-  }, [arsAmount, arsFrom, s.total, usdSource, usdInPesos, usdPesos, oficial]);
+  }, [arsAmount, arsFrom, s.remaining, usdSource, usdInPesos, usdPesos, oficial]);
 
   async function pay() {
     if (!parts.length || saving) return;
     setSaving(true);
     try {
       const st = s.row ?? (await getOrCreateStatement(card, s.period));
-      await payStatement(card, st, parts, todayISO());
+      await payStatement(card, st, parts, todayISO(), s.total);
       haptic(30);
       toast(`Resumen ${monthLabel(s.period)} pagado`);
       onClose();
@@ -96,11 +96,11 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
           Pagar resumen {monthLabel(s.period)} · {card.name}
         </h2>
 
-        {s.total.ARS > 0 && (
+        {s.remaining.ARS > 0 && (
           <section className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted">Pesos del resumen</span>
-              <span className="num font-medium">{formatMoney(s.total.ARS, 'ARS')}</span>
+              <span className="text-muted">{s.status === 'partial' ? 'Pesos que faltan' : 'Pesos del resumen'}</span>
+              <span className="num font-medium">{formatMoney(s.remaining.ARS, 'ARS')}</span>
             </div>
             <select aria-label="Pagar pesos desde" className={sel} value={arsFrom} onChange={(e) => setArsFrom(e.target.value)}>
               {arsAccounts.map((a) => (
@@ -116,11 +116,11 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
           </section>
         )}
 
-        {s.total.USD > 0 && (
+        {s.remaining.USD > 0 && (
           <section className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted">Dólares del resumen</span>
-              <span className="num font-medium">{formatMoney(s.total.USD, 'USD')}</span>
+              <span className="text-muted">{s.status === 'partial' ? 'Dólares que faltan' : 'Dólares del resumen'}</span>
+              <span className="num font-medium">{formatMoney(s.remaining.USD, 'USD')}</span>
             </div>
             <select aria-label="Pagar dólares desde" className={sel} value={usdFrom} onChange={(e) => setUsdFrom(e.target.value)}>
               {accounts.map((a) => (
@@ -152,7 +152,7 @@ export function PayStatementSheet({ card, s, onClose }: { card: Account; s: Stat
           </button>
         </div>
         <p className="text-xs text-muted">
-          Se registra como transferencia (no es gasto: los gastos ya se contaron al comprar) y el resumen queda marcado como pagado.
+          Se registra como transferencia (no es gasto: los gastos ya se contaron al comprar). Si pagás menos del total, queda “pagado parcialmente” con lo que falta.
         </p>
       </div>
     </div>

@@ -17,6 +17,7 @@ import {
 import { categoryFrequency, extractTags, shiftDate, suggestCategory } from '@/domain/suggest';
 import type { Account, Category, Currency, FxRate, FxType, Transaction, UUID } from '@/domain/types';
 import { FX_LABEL, QUOTE_TYPES, refreshQuotes, useQuotes } from '@/fx/quotes';
+import { rateForDate } from '@/fx/historical';
 import { dayLabel, todayISO } from '@/ui/dates';
 import { Icon } from '@/ui/Icon';
 import { Keypad } from '@/ui/Keypad';
@@ -157,7 +158,25 @@ export function QuickAddSheet() {
 
   const defaultFxType = settings?.default_fx_type ?? 'mep';
   const defaultQuote = quotes.find((q) => q.type === defaultFxType);
-  const fx: { type: FxType; rate: FxRate } = fxChoice ?? { type: defaultFxType, rate: defaultQuote?.sell ?? 0 };
+  // Gasto de un día anterior: cotización histórica de ese día (no la de hoy).
+  const [hist, setHist] = useState<{ date: string; type: FxType; rate: FxRate } | null>(null);
+  useEffect(() => {
+    if (fxChoice || date >= today) return;
+    let alive = true;
+    void rateForDate(defaultFxType, date, today).then((r) => {
+      if (alive && r.historical) setHist({ date, type: defaultFxType, rate: r.fx_rate });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [date, today, defaultFxType, fxChoice]);
+  // Al editar y cambiar la fecha, la cotización (si no era manual) se recalcula para la nueva fecha.
+  useEffect(() => {
+    if (editing && date !== editing.date && fxChoice && fxChoice.type !== 'manual') setFxChoice(null);
+  }, [date, editing, fxChoice]);
+  const histActive = !fxChoice && date < today && hist?.date === date && hist.type === defaultFxType;
+  const fx: { type: FxType; rate: FxRate } =
+    fxChoice ?? (histActive && hist ? { type: hist.type, rate: hist.rate } : { type: defaultFxType, rate: defaultQuote?.sell ?? 0 });
 
   const amountCents = keypadToCents(amount);
   const destCents = crossCurrency ? keypadToCents(destAmount) : amountCents;
@@ -224,6 +243,12 @@ export function QuickAddSheet() {
       const scopeId = (isTransfer ? account.scope_id : cat?.scope_id) ?? settings?.default_scope_id ?? scopes[0]?.id ?? '';
       let fx_rate = fx.rate;
       let fx_type = fx.type;
+      if (!fxChoice && date < today && !histActive) {
+        // Por si se guardó antes de que llegara la cotización histórica.
+        const r = await rateForDate(defaultFxType, date, today);
+        fx_rate = r.fx_rate || fx_rate;
+        fx_type = r.fx_type;
+      }
       if (crossCurrency) {
         const ars = currency === 'ARS' ? amountCents : destCents;
         const usd = currency === 'USD' ? amountCents : destCents;
@@ -400,7 +425,7 @@ export function QuickAddSheet() {
                 onClick={() => setFxOpen((v) => !v)}
                 className={`min-h-9 rounded-full px-3 ${fx.rate ? 'bg-surface-2 text-muted' : 'bg-amber-500/20 text-amber-400'}`}
               >
-                {fx.rate ? `${FX_LABEL[fx.type]} ${formatMoney(fx.rate, 'ARS')}` : 'Sin cotización'} ✎
+                {fx.rate ? `${FX_LABEL[fx.type]}${histActive ? ` del ${date.slice(8, 10)}/${date.slice(5, 7)}` : ''} ${formatMoney(fx.rate, 'ARS')}` : 'Sin cotización'} ✎
               </button>
             )}
           </div>

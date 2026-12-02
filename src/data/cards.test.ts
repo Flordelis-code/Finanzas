@@ -65,10 +65,29 @@ describe('cuotas en la base local', () => {
     const st = (await db.card_statements.get(statementId(CARD, '2026-11')))!;
     await payStatement(card, st, [
       { currency: 'ARS', from_account_id: BANK, from_currency: 'ARS', amount: 100000, dest_amount: 100000, fx_rate: 150000 },
-    ], '2026-12-04');
+    ], '2026-12-04', { ARS: 100000, USD: 0 });
     expect((await db.card_statements.get(st.id))!.paid_at).not.toBeNull();
     const all = await db.transactions.toArray();
     const bal = computeBalances([card, (await db.accounts.get(BANK))!], all);
     expect(bal.get(BANK)!.ARS).toBe(-100000);
+  });
+});
+
+describe('pago parcial del resumen', () => {
+  it('pagar menos queda "parcial" con lo que falta; completar lo marca pagado', async () => {
+    const { paymentStatus } = await import('@/domain/statements');
+    const st = (await db.card_statements.get(statementId(CARD, '2026-12')))!;
+    const total = { ARS: 100000, USD: 99 };
+    await payStatement(card, st, [{ currency: 'ARS', from_account_id: BANK, from_currency: 'ARS', amount: 40000, dest_amount: 40000, fx_rate: 150000 }], '2026-12-10', total);
+    let row = (await db.card_statements.get(st.id))!;
+    expect(row.paid_at).toBeNull();
+    expect(paymentStatus(total, { ARS: row.paid_ars ?? 0, USD: row.paid_usd ?? 0 }, false)).toEqual({ status: 'partial', remaining: { ARS: 60000, USD: 99 } });
+    await payStatement(card, row, [
+      { currency: 'ARS', from_account_id: BANK, from_currency: 'ARS', amount: 60000, dest_amount: 60000, fx_rate: 150000 },
+      { currency: 'USD', from_account_id: BANK, from_currency: 'ARS', amount: 15000, dest_amount: 99, fx_rate: 151515 },
+    ], '2026-12-11', total);
+    row = (await db.card_statements.get(st.id))!;
+    expect(row.paid_at).not.toBeNull();
+    expect([row.paid_ars, row.paid_usd]).toEqual([100000, 99]);
   });
 });

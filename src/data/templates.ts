@@ -4,7 +4,8 @@ import type { Cents } from '@/domain/money';
 import { accepts } from '@/domain/accounts';
 import { dueOccurrences } from '@/domain/recurring';
 import type { ISODate, RecurringRule, Template, Transaction, UUID } from '@/domain/types';
-import { currentRate } from '@/fx/quotes';
+import { rateForDate } from '@/fx/historical';
+import { todayISO } from '@/ui/dates';
 import { db } from './db';
 import { SETTINGS_ID } from './seed';
 import { buildTx } from './transactions';
@@ -98,7 +99,8 @@ async function txFromTemplate(
   if (t.type !== 'transfer' && !t.category_id) return null;
   if (t.type === 'transfer' && !t.dest_account_id) return null;
   const settings = await db.settings.get(SETTINGS_ID);
-  const fx = await currentRate(settings?.default_fx_type ?? 'mep');
+  // Recurrentes atrasadas (o cargadas para otro día) usan la cotización de su fecha.
+  const fx = await rateForDate(settings?.default_fx_type ?? 'mep', opts.date, todayISO());
   let destCurrency = t.currency;
   if (t.type === 'transfer' && t.dest_account_id) {
     const dest = await db.accounts.get(t.dest_account_id);

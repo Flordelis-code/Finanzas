@@ -121,7 +121,11 @@ export interface CardStatement extends BaseRow {
   period: string;
   close_date: ISODate;
   due_date: ISODate;
+  /** Fecha en que quedó totalmente pagado (o marcado a mano). */
   paid_at: ISODateTime | null;
+  /** Lo pagado hasta ahora (pagos parciales), por moneda. */
+  paid_ars?: Cents | null;
+  paid_usd?: Cents | null;
 }
 
 export interface Template extends BaseRow {
