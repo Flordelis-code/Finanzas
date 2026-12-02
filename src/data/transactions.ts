@@ -91,6 +91,54 @@ export async function bulkSetCategory(ids: UUID[], categoryId: UUID, scopeId: UU
   );
 }
 
+export interface MoveResult {
+  moved: UUID[];
+  /** Transferencias y cuotas no se mueven; tampoco lo que está en otra moneda que la cuenta destino. */
+  skipped: { transfers: number; installments: number; currency: number };
+  previous: { id: UUID; account_id: UUID; statement_id: UUID | null }[];
+}
+
+/**
+ * Pasa gastos, ingresos y ajustes a otra cuenta (p. ej. "esto en realidad salió de Ualá").
+ * No cambia categoría ni ámbito: un gasto personal pagado con plata de la veterinaria sigue
+ * siendo personal, pero baja el saldo de la cuenta correcta.
+ */
+export async function bulkSetAccount(ids: UUID[], target: Account): Promise<MoveResult> {
+  const rows = (await db.transactions.bulkGet(ids)).filter((r): r is Transaction => !!r && !r.deleted_at);
+  const res: MoveResult = { moved: [], skipped: { transfers: 0, installments: 0, currency: 0 }, previous: [] };
+  const out: Transaction[] = [];
+  for (const r of rows) {
+    if (r.account_id === target.id) continue;
+    if (r.type === 'transfer') {
+      res.skipped.transfers++;
+      continue;
+    }
+    if (r.installment_plan_id) {
+      res.skipped.installments++;
+      continue;
+    }
+    if (target.type !== 'credit_card' && r.currency !== target.currency) {
+      res.skipped.currency++;
+      continue;
+    }
+    res.previous.push({ id: r.id, account_id: r.account_id, statement_id: r.statement_id });
+    out.push({ ...r, account_id: target.id, statement_id: null });
+    res.moved.push(r.id);
+  }
+  await putRows('transactions', out);
+  return res;
+}
+
+/** Deshace bulkSetAccount. */
+export async function undoMove(previous: MoveResult['previous']): Promise<void> {
+  const rows = (await db.transactions.bulkGet(previous.map((p) => p.id))).filter((r): r is Transaction => !!r);
+  const byId = new Map(previous.map((p) => [p.id, p]));
+  await putRows(
+    'transactions',
+    rows.map((r) => ({ ...r, account_id: byId.get(r.id)!.account_id, statement_id: byId.get(r.id)!.statement_id })),
+  );
+}
+
 export async function duplicateTx(id: UUID, date: string): Promise<Transaction | null> {
   const cur = await db.transactions.get(id);
   if (!cur) return null;

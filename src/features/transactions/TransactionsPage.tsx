@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppState } from '@/app/state';
 import { useAccounts, useCategories, useScopes } from '@/data/hooks';
-import { bulkSetCategory, deleteTxs, restoreTxs, useAllTransactions } from '@/data/transactions';
+import { bulkSetAccount, bulkSetCategory, deleteTxs, restoreTxs, undoMove, useAllTransactions } from '@/data/transactions';
 import { filterTxs, groupByDay, sortTxs, type TxFilter } from '@/domain/txlist';
-import type { Category, Currency, TxType, UUID } from '@/domain/types';
+import type { Account, Category, Currency, TxType, UUID } from '@/domain/types';
 import { dayLabel } from '@/ui/dates';
 import { Icon } from '@/ui/Icon';
 import { Money } from '@/ui/Money';
@@ -31,6 +31,7 @@ export function TransactionsPage() {
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<Set<UUID>>(new Set());
   const [bulkCat, setBulkCat] = useState(false);
+  const [bulkAcc, setBulkAcc] = useState(false);
   const selecting = selected.size > 0;
 
   const accById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -62,6 +63,25 @@ export function TransactionsPage() {
     });
   }
 
+  /** Todos los movimientos que se ven con los filtros actuales. */
+  const visibleIds = useMemo(() => groups.flatMap((g) => g.txs.map((t) => t.id)), [groups]);
+
+  async function applyAccount(a: Account) {
+    const res = await bulkSetAccount([...selected], a);
+    setBulkAcc(false);
+    setSelected(new Set());
+    const notes = [
+      res.skipped.transfers ? `${res.skipped.transfers} transferencias` : '',
+      res.skipped.installments ? `${res.skipped.installments} cuotas` : '',
+      res.skipped.currency ? `${res.skipped.currency} en otra moneda` : '',
+    ].filter(Boolean);
+    haptic(20);
+    toast(`${res.moved.length} pasados a ${a.name}${notes.length ? ` (no se movieron: ${notes.join(', ')})` : ''}`, {
+      label: 'Deshacer',
+      onClick: () => void undoMove(res.previous),
+    });
+  }
+
   async function applyCategory(c: Category) {
     const ids = [...selected];
     await bulkSetCategory(ids, c.id, c.scope_id);
@@ -73,29 +93,53 @@ export function TransactionsPage() {
   return (
     <>
       {selecting ? (
-        <header className="sticky top-0 z-20 flex min-h-14 items-center gap-2 bg-brand px-3 text-white">
-          <button type="button" aria-label="Cancelar selección" onClick={() => setSelected(new Set())} className="h-11 w-11">
-            <Icon name="close" className="mx-auto h-5 w-5" />
-          </button>
-          <span className="flex-1 font-medium">{selected.size} seleccionados</span>
-          <button type="button" onClick={() => setBulkCat(true)} className="min-h-11 rounded-lg px-3 text-sm font-medium">
-            Categoría
-          </button>
-          <button type="button" onClick={() => void remove([...selected])} className="min-h-11 rounded-lg px-3 text-sm font-medium">
-            Borrar
-          </button>
+        <header className="sticky top-0 z-20 bg-brand text-white">
+          <div className="flex min-h-14 items-center gap-2 px-3">
+            <button type="button" aria-label="Cancelar selección" onClick={() => setSelected(new Set())} className="h-11 w-11">
+              <Icon name="close" className="mx-auto h-5 w-5" />
+            </button>
+            <span className="flex-1 font-medium">{selected.size} seleccionados</span>
+            <button
+              type="button"
+              onClick={() => setSelected(selected.size === visibleIds.length ? new Set() : new Set(visibleIds))}
+              className="min-h-11 rounded-lg px-3 text-sm font-medium underline-offset-2 hover:underline"
+            >
+              {selected.size === visibleIds.length ? 'Ninguno' : `Todos (${visibleIds.length})`}
+            </button>
+          </div>
+          <div className="grid grid-cols-3 border-t border-white/20 text-sm font-medium">
+            <button type="button" onClick={() => setBulkAcc(true)} className="min-h-11">
+              Cambiar cuenta
+            </button>
+            <button type="button" onClick={() => setBulkCat(true)} className="min-h-11 border-x border-white/20">
+              Categoría
+            </button>
+            <button type="button" onClick={() => void remove([...selected])} className="min-h-11">
+              Borrar
+            </button>
+          </div>
         </header>
       ) : (
         <PageHeader
           title="Movimientos"
           right={
-            <button
-              type="button"
-              onClick={() => setShowFilters((v) => !v)}
-              className={`relative min-h-11 rounded-full px-3 text-sm ${activeFilters ? 'text-brand' : 'text-muted'}`}
-            >
-              Filtros{activeFilters ? ` (${activeFilters})` : ''}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={visibleIds.length === 0}
+                onClick={() => setSelected(new Set(visibleIds))}
+                className="min-h-11 rounded-full px-2 text-sm text-muted disabled:opacity-40"
+              >
+                Seleccionar
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`relative min-h-11 rounded-full px-2 text-sm ${activeFilters ? 'text-brand' : 'text-muted'}`}
+              >
+                Filtros{activeFilters ? ` (${activeFilters})` : ''}
+              </button>
+            </>
           }
         />
       )}
@@ -163,6 +207,7 @@ export function TransactionsPage() {
         </div>
       )}
 
+      {bulkAcc && <AccountPicker accounts={accounts.filter((a) => !a.archived)} onPick={(a) => void applyAccount(a)} onClose={() => setBulkAcc(false)} />}
       {bulkCat && (
         <CategoryPicker
           categories={categories.filter((c) => !c.archived)}
@@ -294,6 +339,35 @@ export function CategoryPicker({
               </button>
             ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function AccountPicker({ accounts, onPick, onClose }: { accounts: Account[]; onPick: (a: Account) => void; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label="Elegir cuenta"
+        className="pb-safe mx-auto max-h-[80dvh] w-full max-w-lg space-y-2 overflow-y-auto rounded-t-3xl bg-surface p-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="text-lg font-semibold">Pasar a la cuenta…</h2>
+        <p className="text-xs text-muted">Cambia solo la cuenta: la categoría y el ámbito (Personal / Veterinaria) quedan igual.</p>
+        <ul className="space-y-1">
+          {accounts.map((a) => (
+            <li key={a.id}>
+              <button type="button" onClick={() => onPick(a)} className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-surface-2 px-3 text-left">
+                <span className="text-xl" aria-hidden="true">
+                  {a.icon}
+                </span>
+                <span className="flex-1">{a.name}</span>
+                <span className="text-xs text-muted">{a.type === 'credit_card' ? 'ARS + USD' : a.currency}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
