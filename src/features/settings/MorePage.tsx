@@ -4,6 +4,7 @@ import { Card, PageHeader } from '@/ui/Page';
 
 const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/cuentas', label: 'Cuentas', icon: 'wallet' },
+  { to: '/presupuestos', label: 'Presupuestos', icon: 'chart' },
   { to: '/categorias', label: 'Categorías', icon: 'tag' },
   { to: '/plantillas', label: 'Plantillas', icon: 'template' },
   { to: '/ambitos', label: 'Ámbitos', icon: 'list' },

@@ -60,3 +60,25 @@ button {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Colores de gráficos (validados con el validador de paletas: CVD y contraste, en ambos modos) */
+:root {
+  --chart-income: #1baf7a;
+  --chart-expense: #eb6834;
+  --chart-savings: #2a78d6;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #6250d6;
+  --chart-4: #008300;
+  --chart-grid: #e1e0d9;
+}
+.dark {
+  --chart-income: #199e70;
+  --chart-expense: #d95926;
+  --chart-savings: #3987e5;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #9085e9;
+  --chart-4: #0ca30c;
+  --chart-grid: #243042;
+}

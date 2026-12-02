@@ -41,7 +41,7 @@ Vite + React + TS estricto · Tailwind v4 (`@tailwindcss/vite`, tema en `src/ind
 3. ✅ Moneda: dolarapi + caché + manual (Configuración y por movimiento), USD, toggle ARS/USD. Movimientos con fx_rate=0 se completan con la primera cotización disponible (`backfillMissingRates`).
 4. ✅ Plantillas y recurrentes (`src/domain/recurring.ts`, motor en `src/data/templates.ts`: ids v5 por regla+fecha, `runRecurring` al abrir y al volver a primer plano; modo confirmar pide monto si la plantilla no tiene). Shortcuts del manifest.
 5. ✅ Tarjeta y cuotas (`src/domain/statements.ts`, `src/data/cards.ts`): filas de `card_statements` con id v5 (tarjeta+período) = fechas reales editables; consumos en 1 pago reciben `statement_id` en forma diferida (`assignPendingCharges`); editar fecha/cuenta lo resetea. Pagar resumen = transferencias + `paid_at`.
-6. Reportes y presupuestos.
+6. ✅ Reportes y presupuestos (`src/domain/reports.ts`, `src/domain/budgets.ts`, `src/data/reports.ts` con `buildPayDate` para "mes de pago"). Reportes se cargan aparte (lazy) por Recharts. Colores de gráficos en `--chart-*` (index.css), validados para daltonismo en ambos modos. ABM de categorías (`src/data/categories.ts`: fusionar mueve movimientos, plantillas, cuotas y presupuestos; cambiar de ámbito mueve sus movimientos).
 7. Sync Supabase (migraciones + RLS + LWW + outbox/pull).
 8. Objetivos, backup/import/export, PIN, pulido.
 
